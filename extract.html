@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Extractor v12</h3>
+<h3>Akil Extractor v13</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
@@ -51,26 +51,44 @@ f.onchange=async()=>{
     run=0;
   }
   result+=t.slice(last);
-  result=result.replace(/<script(?=[\s>])/g,'<script type="text/plain" data-run="1"');
+  result=result.replace(/<script([^>]*)>/g,(m,a)=>{
+    const tm=a.match(/type\s*=\s*["']([^"']+)["']/);
+    const clean=a.replace(/type\s*=\s*["'][^"']*["']/,'');
+    return '<script type="text/plain" data-run="1" data-origtype="'+(tm?tm[1]:'')+'"'+clean+'>';
+  });
   const names=JSON.stringify(assets.map(a=>a.name));
-  const boot='<scr'+'ipt>window.__B64={};(async()=>{'
+  const boot='<scr'+'ipt>'
+    +'window.__B64={};'
+    +'const dbg=document.createElement("div");'
+    +'dbg.style="position:fixed;top:0;left:0;z-index:99999;background:#000;color:#0f0;font:14px monospace;padding:8px;max-width:100%";'
+    +'document.body.appendChild(dbg);'
+    +'window.addEventListener("error",e=>{dbg.textContent="ERROR: "+e.message});'
+    +'(async()=>{try{'
     +'const names='+names+';'
-    +'for(const name of names){'
-    +'const buf=await(await fetch("assets/"+name)).arrayBuffer();'
+    +'for(let i=0;i<names.length;i++){const name=names[i];'
+    +'dbg.textContent="Loading "+(i+1)+"/"+names.length+" "+name;'
+    +'const r=await fetch("assets/"+name);'
+    +'if(!r.ok)throw new Error(name+" HTTP "+r.status);'
+    +'const buf=await r.arrayBuffer();'
     +'const bytes=new Uint8Array(buf);let bin="";'
-    +'for(let i=0;i<bytes.length;i+=32768)bin+=String.fromCharCode(...bytes.subarray(i,i+32768));'
+    +'for(let j=0;j<bytes.length;j+=32768)bin+=String.fromCharCode(...bytes.subarray(j,j+32768));'
     +'window.__B64[name]=btoa(bin);}'
+    +'dbg.textContent="Assets done, starting game";'
     +'for(const old of document.querySelectorAll("script[data-run]")){'
     +'const sc=document.createElement("script");'
+    +'if(old.dataset.origtype)sc.type=old.dataset.origtype;'
     +'if(old.src){sc.src=old.src;await new Promise(r=>{sc.onload=r;sc.onerror=r;document.body.appendChild(sc)});}'
     +'else{sc.textContent=old.textContent;document.body.appendChild(sc);}'
-    +'}})();</scr'+'ipt>';
+    +'}'
+    +'document.dispatchEvent(new Event("DOMContentLoaded",{bubbles:true}));'
+    +'window.dispatchEvent(new Event("load"));'
+    +'dbg.textContent="Started";'
+    +'setTimeout(()=>dbg.remove(),5000);'
+    +'}catch(err){dbg.textContent="FAIL: "+err.message}})();'
+    +'</scr'+'ipt>';
   const pos=result.indexOf('<script type="text/plain"');
   result=result.slice(0,pos)+boot+result.slice(pos);
   let h='<p><b>'+assets.length+' assets bane</b></p>';
-  assets.forEach(a=>{
-    h+='<p>'+a.name+' '+(a.b64.length*0.75/1048576).toFixed(2)+' MB</p>';
-  });
   const url=URL.createObjectURL(new Blob([result],{type:'text/html'}));
   h+='<p><a href="'+url+'" download="index.html"><b>Download index.html</b></a></p>';
   out.innerHTML=h;
