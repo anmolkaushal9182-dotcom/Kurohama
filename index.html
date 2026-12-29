@@ -48,15 +48,15 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 .cine #lookZone,.cine #rightControls,.cine #mini,#mini{ }
 .cine #hp,.cine #zone{display:none}
 @media(max-width:520px){#obj{max-width:58%;min-width:178px;top:9px;left:8px;padding:8px 10px 8px 36px}#obj .objective-mark{left:7px;top:8px;width:22px;height:22px}#objectiveText{font-size:12px}#objectiveSub{font-size:9px}#top{right:8px;top:8px;grid-template-columns:repeat(3,34px);gap:5px}#top button{width:34px;height:34px;min-height:34px;font-size:17px}#mini{width:94px;height:94px}#mini b{top:34px;right:7px;font-size:11px}#mini i{left:47px;top:56px;width:15px;height:15px}#rightControls{right:8px;bottom:12px;width:48%;height:164px}#act{width:66px;height:66px;min-width:66px;min-height:66px;bottom:68px}#runBtn{width:54px;height:54px}#jumpBtn{right:76px;bottom:75px;width:46px;height:46px}#stick{width:124px;height:124px;left:17px;bottom:24px}#nub{left:35px;top:35px;width:50px;height:50px}}
-</style></head><body>
+#top{z-index:8;grid-template-columns:repeat(4,34px)!important;gap:5px!important}#mini{grid-column:1/-1!important}#top button{width:34px!important;height:34px!important;min-height:34px!important}#w:fullscreen{width:100%;height:100%}#rightControls button{backdrop-filter:none!important}#arrow{position:absolute;left:50%;top:45%;width:30px;height:30px;margin:-15px;display:grid;place-items:center;font-size:26px;color:#f4c542;text-shadow:0 0 4px #000;pointer-events:none;z-index:3}#arrow[hidden],.cine #arrow{display:none}</style></head><body>
 <div id="loading" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1b1430;color:#fff;font:bold 18px sans-serif">Loading Kurohama High…</div>
-<div id="w"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div id="obj" class="p"><span class="objective-mark">!</span><span id="objectiveText">Explore Kurohama High</span><small id="objectiveSub">Kurohama High School — Entrance</small></div><div id="top"><div id="mini"><span class="compass">N</span><span class="mini-school"></span><b>◆ 2-B</b><i></i></div><button id="mapBtn" aria-label="Map">⌖</button><button id="snd">♪</button><button id="rst">↻</button></div>
-<div id="hp"><b>HARU</b><i><u></u></i><s>100</s></div><div id="zone" aria-label="Movement joystick zone"></div><div id="stick"><div id="nub"></div></div><div id="lookZone" aria-label="Camera look zone"></div><div id="rightControls"><button id="act" hidden></button><button id="runBtn" aria-label="Run">SPRINT</button><button id="jumpBtn" aria-label="Jump">JUMP</button></div><div id="dlg" class="p" hidden></div></div>
+<div id="w"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div id="obj" class="p"><span class="objective-mark">!</span><span id="objectiveText">Explore Kurohama High</span><small id="objectiveSub">Kurohama High School — Entrance</small></div><div id="top"><div id="mini"><span class="compass">N</span><span class="mini-school"></span><b>◆ 2-B</b><i></i></div><button id="mapBtn" aria-label="Map">⌖</button><button id="snd" aria-label="Sound">🔊</button><button id="fsBtn" aria-label="Fullscreen">⛶</button><button id="rst">↻</button></div>
+<div id="hp"><b>HARU</b><i><u></u></i><s>100</s></div><div id="zone" aria-label="Movement joystick zone"></div><div id="stick"><div id="nub"></div></div><div id="lookZone" aria-label="Camera look zone"></div><div id="rightControls"><button id="act" hidden></button><button id="runBtn" aria-label="Run">RUN</button><button id="jumpBtn" aria-label="Jump">JUMP</button></div><div id="arrow" hidden>▲</div><div id="dlg" class="p" hidden></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script type="text/x-game">
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
 const scene=new T.Scene(),sky=scene.background=new T.Color(0x9fd4ff);scene.fog=new T.Fog(0x9fd4ff,45,110);
-let PR=Math.min(devicePixelRatio||1,1.5),fa=.016,camD=4.5,capY=30,talk='';const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+let PR=Math.min(devicePixelRatio||1,1.5),fa=.016,camD=4.5,capY=30,talk='';const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=true;let frame=0;ren.shadowMap.type=T.PCFSoftShadowMap;
 ren.outputColorSpace=T.SRGBColorSpace;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const sun=new T.DirectionalLight(0xffedcf,1.22),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.92);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,far:80});scene.add(sun,sun.target,hemi);
@@ -518,7 +518,7 @@ LV=0;
   wood:new T.MeshToonMaterial({color:0x76503a})
  };
  const batch={wall:[],trim:[],stone:[],band:[],glass:[],door:[],metal:[],dark:[],path:[],seam:[],grass:[],hedge:[]};
- const add=(kind,x,y,z,w,h,d,ry=0)=>{const k=z<-9&&z>-12.5?FH/4:1;batch[kind].push({x,y:y*k,z,w,h:h*k,d,ry})}
+ const add=(kind,x,y,z,w,h,d,ry=0)=>{const k=z<-9&&z>-12.5?FH/4:1;batch[kind].push({x,y:y*k,z,w,h:h*k,d,ry});if(/^(hedge|stone|wall|metal|dark)$/.test(kind)&&h*k>.4&&(kind=='wall'||Math.abs(x)>2.4)){const t=Math.abs(Math.sin(ry))>.7,a=(t?d:w)/2,b=(t?w:d)/2,y0=y*k-h*k/2,y1=y*k+h*k/2;solids.push({x1:x-a,x2:x+a,z1:z-b,z2:z+b,y0,y1:kind=='hedge'?2:y1,nocam:true})}}
  const flush=(kind,material)=>{
   const a=batch[kind];if(!a.length)return;
   const im=new T.InstancedMesh(unitBox,material,a.length),o=new T.Object3D();
@@ -622,7 +622,7 @@ LV=0;
  // Small lanterns and planting accents along the entrance walkway.
  const lampGeo=new T.CylinderGeometry(.055,.09,2.75,7),lampMat=new T.MeshToonMaterial({color:0x3a3d49});
  for(const side of[-1,1])for(const z of[-5.8,4.9]){
-  const pole=new T.Mesh(lampGeo,lampMat);pole.position.set(side*7.25,1.38,z);campus.add(pole);
+  const pole=new T.Mesh(lampGeo,lampMat);pole.position.set(side*7.25,1.38,z);campus.add(pole);solids.push({x1:side*7.25-.15,x2:side*7.25+.15,z1:z-.15,z2:z+.15,y0:0,y1:3,nocam:true});
   const lamp=new T.Mesh(unitBox,new T.MeshToonMaterial({color:0xffe7ae}));lamp.scale.set(.42,.38,.42);lamp.position.set(side*7.25,2.86,z);campus.add(lamp);
   const cap=new T.Mesh(unitBox,mats.dark);cap.scale.set(.55,.08,.55);cap.position.set(side*7.25,3.08,z);campus.add(cap);
  }
@@ -657,7 +657,7 @@ LV=0;
   im.instanceMatrix.needsUpdate=true;im.castShadow=false;campus.add(im);
  });
  const shadowMat=new T.MeshBasicMaterial({color:0x34442e,transparent:true,opacity:.12,depthWrite:false});
- treeSpots.forEach(([x,z])=>{const sh=new T.Mesh(new T.CircleGeometry(2.6,18),shadowMat);sh.rotation.x=-Math.PI/2;sh.position.set(x,.035,z);campus.add(sh)});
+ treeSpots.forEach(([x,z])=>{const sh=new T.Mesh(new T.CircleGeometry(2.6,18),shadowMat);sh.rotation.x=-Math.PI/2;sh.position.set(x,.035,z);campus.add(sh);solids.push({x1:x-.45,x2:x+.45,z1:z-.45,z2:z+.45,y0:0,y1:3,nocam:true})});
 
  // Rounded, low-poly hedge foliage along both garden edges.
  const hedgeGeo=SG,hedgeLeaves=[];
@@ -737,7 +737,7 @@ const friends={};
 const FR={Aoi:['#',-10,-20.6,0x2b4a8c,0,"Oh, you're the transfer student? I'm Aoi, class rep. Don't get lost!",'Show me around sometime?',"Sure. Start with the roof. Best view in Kurohama."],
 Ren:['#',12.8,-17,0xb3402e,0,"Yo, new guy. Ren. The curry bread here sells out in two minutes.",'Race you to it tomorrow.',"Ha! You're on. I like you."],
 Mika:['#',-6,-16,0x6b3f8f,4,"I'm Mika. Some advice: don't go near the old house past the bakery after dark.",'What happens there?',"…People say their shadows come home late."]};
-for(const n in FR){const f=FR[n],y=n=='Mika'?2*FH:0;const x=n=='Mika'?-6:f[1];const p=person(x,f[2],f[3],n=='Ren'?0xf0f0f0:0x25315e,n,'idle',y);const more={Aoi:['What clubs are there?','Plenty. Sign-ups close Friday, so don’t wait too long.'],Ren:['What should I eat?','Curry bread. Always the curry bread.'],Mika:['Have you seen it yourself?','…I’d rather not say. Just stay away after dark.']}[n];
+for(const n in FR){const f=FR[n],y=n=='Mika'?2*FH:0;const x=n=='Mika'?-6:f[1];const p=person(x,f[2],f[3],n=='Ren'?0xf0f0f0:0x25315e,n,'idle',y);names[names.length-1].far=1;const more={Aoi:['What clubs are there?','Plenty. Sign-ups close Friday, so don’t wait too long.'],Ren:['What should I eat?','Curry bread. Always the curry bread.'],Mika:['Have you seen it yourself?','…I’d rather not say. Just stay away after dark.']}[n];
 acts.push({x,z:f[2],y,label:()=>'Talk to '+n,go(){const meet=v=>{if(!S.met.includes(n)){S.met.push(n);S.hearts[n]=v;save()}},m=t=>say(n,t,[[f[6],()=>{meet(1);m(f[7])}],[more[0],()=>{meet(1);m(more[1])}],['See you later.',()=>meet(0)]]);m(f[5])}})}
 const lines=['Club sign-ups close Friday!','Have you tried the ramen on the street?','The bell rings when class starts.','I heard a weird noise near the old house…'];
 [[-4,-6,'walk'],[5,-4,'walk'],[-11,-25,'walk'],[9,-24.5,'walk'],[-27,-17,'run'],[-25,-23,'jump'],[-20,7,'walk'],[14,8,'walk'],[28,21,'idle'],[-18,12,'idle']].forEach(([x,z,m],i)=>{const p=person(x,z,[0x222222,0x6b4226,0xd9a441][i%3],i>5?0x5a8f7b:0x25315e,'',m);acts.push({p,y:0,label:()=>'Chat',go(){say(i==9?'Shopkeeper':'Student',i==9?'Welcome! First day? Take care walking home.':lines[i%4])}})});
@@ -794,8 +794,8 @@ let busy=false,tw;
 function type(n,t,done){clearInterval(tw);const d=$('dlg');d.hidden=false;d.innerHTML='<b></b><p></p><div></div>';const[h,p,box]=d.children;h.textContent=n;h.hidden=!n;let i=0;const end=()=>{clearInterval(tw);p.textContent=t;d.onclick=null;done&&done(box)};tw=setInterval(()=>{p.textContent=t.slice(0,++i);if(i>=t.length)end()},22);d.onclick=end}
 function say(n,t,ch){busy=true;talk=n;move.x=move.y=0;$('nub').style.transform='';type(n,t,box=>{for(const[l,f]of ch||[['Continue',()=>{}]]){const b=document.createElement('button');b.textContent=l;b.onclick=e=>{e.stopPropagation();$('dlg').hidden=true;busy=false;talk='';f();save()};box.append(b)}})}
 // audio
-let AC,mute=false,out;
-function audio(){if(AC){AC.resume().catch(()=>{});return}const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;AC=new AudioCtor();out=AC.createGain();out.connect(AC.destination);const n=noise(2),f=AC.createBiquadFilter(),g=AC.createGain();n.loop=true;f.frequency.value=500;g.gain.value=.03;n.connect(f).connect(g).connect(out);n.start();let i=0;setInterval(()=>{if(!busy||!cine)beep(cine?[110,117][i%2]:[262,294,330,392,440,392,330,294][i*3%8],cine?1.5:.7,.035,'triangle');i++},650)}
+let AC,mute=false,out;try{mute=localStorage.getItem('kurohama-mute')==='1'}catch(e){}
+function audio(){if(AC){AC.resume().catch(()=>{});return}const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;AC=new AudioCtor();out=AC.createGain();out.gain.value=mute?0:1;out.connect(AC.destination);const n=noise(2),f=AC.createBiquadFilter(),g=AC.createGain();n.loop=true;f.frequency.value=500;g.gain.value=.03;n.connect(f).connect(g).connect(out);n.start();let i=0;setInterval(()=>{if(!busy||!cine)beep(cine?[110,117][i%2]:[262,294,330,392,440,392,330,294][i*3%8],cine?1.5:.7,.035,'triangle');i++},650)}
 function noise(s){const b=AC.createBuffer(1,AC.sampleRate*s,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=AC.createBufferSource();n.buffer=b;return n}
 function beep(f,d,v,type='sine',at=0){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d)}
 function step(){if(!AC)return;const n=noise(.05),g=AC.createGain();g.gain.value=.08;n.connect(g).connect(out);n.start()}
@@ -1081,13 +1081,15 @@ g.traverse(m=>{if(!m.isMesh)return;const k=m.userData;if(!k.solid){if(m.material
 if(u.a<1){k.ghost.opacity=u.a;m.material=k.ghost}else m.material=k.solid})}}
 function updateLabels(){const W=w.clientWidth,H=w.clientHeight,o=$('obj'),h=24/H*1.109*.65;
 for(let i=0;i<names.length;i++){const n=names[i];n.s.getWorldPosition(LP);
-const d=Math.hypot(LP.x-px,LP.z-pz),a=Math.max(0,Math.min(1,(8-d)/2));n.s.visible=false;if(!a||Math.abs(LP.y-py-2)>3)continue;
-n.s.scale.set(h*256/48*(n.k||1),h*(n.k||1),1);n.s.material.opacity=a;
-if(ray(cam.position.x,cam.position.y,cam.position.z,LP.x,LP.y,LP.z,0,camBoxes||(camBoxes=buildCamBoxes()))<1)continue;
+const d=Math.hypot(LP.x-px,LP.z-pz),a=n.far?+(d<50):Math.max(0,Math.min(1,(8-d)/2));n.s.visible=false;if(!a||(!n.far&&Math.abs(LP.y-py-2)>3))continue;
+n.s.scale.set(h*256/48*(n.k||1),h*(n.k||1),1);n.s.material.opacity=a;n.s.material.depthTest=!n.far;
+if(!n.far&&ray(cam.position.x,cam.position.y,cam.position.z,LP.x,LP.y,LP.z,0,camBoxes||(camBoxes=buildCamBoxes()))<1)continue;
 LP.project(cam);if(LP.z>1)continue;const x=(LP.x+1)*W/2,y=(1-LP.y)*H/2;
 if(o.offsetWidth&&x+n.hw*.65>o.offsetLeft&&x-n.hw*.65<o.offsetLeft+o.offsetWidth&&y+12>o.offsetTop&&y-12<o.offsetTop+o.offsetHeight)continue;
 n.s.visible=true}}
-let fx=px,fy=py,fz=pz,raf=0;
+let fx=px,fy=py,fz=pz,raf=0;if(S.stage>=4)evening();
+function goal(){const s=S.stage,at=(x,z,y=0)=>({x,z,y});if(s==0)return at(0,-12.5);if(s==1){if(!S.aiko)return aikoRoot.position;const r=['classroom','cafeteria','rooftop'].find(r=>!S.seen.includes(r));return r=='classroom'?at(-14,-17):r=='cafeteria'?at(14,-17):r?at(0,-20,2*FH):null}if(s==2){const n=Object.keys(FR).find(n=>!S.met.includes(n));return n?at(FR[n][1]*(n=='Mika'?0:1)+(n=='Mika'?-6:0),FR[n][2],n=='Mika'?2*FH:0):null}return s==3?at(-16,-17):s==4?at(-36,30):null}
+function arrow(){const el=$('arrow');let g=goal();if(!g||busy||cine){el.hidden=true;return}if(g.y-py>2)g={x:py<FH-1?-3.75:3.75,z:-29};else if(py-g.y>2)g={x:py>FH+1?3.75:-3.75,z:-36};else if(Math.hypot(g.x-px,g.z-pz)<3.5){el.hidden=true;return}const dx=g.x-px,dz=g.z-pz,c=Math.cos(yaw),n=Math.sin(yaw),a=Math.atan2(dx*c-dz*n,-(dx*n+dz*c));el.hidden=false;el.style.transform=`translate(${Math.sin(a)*90}px,${-Math.cos(a)*90}px) rotate(${a}rad)`}
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){last=performance.now();raf=requestAnimationFrame(loop)}});
 // only one action exists at a time: the previous one stops completely before the next starts
 function setHaruAction(n){if(n===haruAction)return;haruAction=n;phase=0}
@@ -1100,7 +1102,7 @@ if(m>.1){const d=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(d),Math.cos(d)
 if(jumpQueued&&py<=floorAt()+.08){vy=7.2;jumpQueued=false}vy-=18*dt;py+=vy*dt;const f=floorAt();if(py<=f||(vy<=0&&py-f<.45)){py=f;vy=0}
 const sp=Math.hypot(px-ox,pz-oz)/(dt||.016),wantedAction=sp>.12?(runHeld?'run':'walk'):'idle';
 setHaruAction(wantedAction);const movingAction=haruAction!=='idle',idleWeight=movingAction?0:1,moveWeight=movingAction?1:0;
-const before=Math.floor(phase*2);if(movingAction&&sp>.02)phase+=dt*sp/((haruAction==='run'?5.2:2.4)*BODY);
+const before=Math.floor(phase*2);if(movingAction&&sp>.02)phase+=dt*sp/((haruAction==='run'?3.8:2.4)*BODY);
 if(movingAction&&moveWeight>.3&&sp>.2&&Math.floor(phase*2)!==before)step();
 pose(phase,moveWeight,haruAction==='run'?1:0,t,idleWeight);
 if(Math.abs(py-vis)>.22)vis=py;else vis+=(py-vis)*Math.min(1,dt*18);hero.position.set(px,vis,pz);hero.rotation.set(0,face,0);
@@ -1117,7 +1119,7 @@ aikoPulse=Math.max(0,aikoPulse-dt);aikoRing.visible=aikoPulse>0;const u=1-aikoPu
 
 const inside=Math.abs(px)<24&&pz<-12&&pz>-38,onLeftStair=inside&&Math.abs(px+3.75)<2.9&&pz<=-28.45&&pz>=-36.55,onRightStair=inside&&Math.abs(px-3.75)<2.9&&pz<=-28.45&&pz>=-36.55;
 near=null;let best=2.8;for(const a of acts){const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
-$('act').hidden=busy||!near;if(near)$('act').textContent=near.label();
+$('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textContent!==l)$('act').textContent=l}
 sun.position.set(px-10,22,pz+12);sun.target.position.set(px,0,pz);
 if(cine)film(dt);else{mission();const k=1-Math.exp(-12*dt);if(Math.hypot(px-fx,py-fy,pz-fz)>3){fx=px;fy=py;fz=pz}fx+=(px-fx)*k;fy+=(py-fy)*k;fz+=(pz-fz)*k;
 const hy=py+1.4,flat=4.5*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+4.5*Math.sin(pitch),cz=fz+c*flat;
@@ -1127,22 +1129,25 @@ const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBo
 camD=got<camD?got:Math.min(got,camD+(got-camD)*(1-Math.exp(-4*dt)));const q=Math.min(1,camD/len),ox2=cx-px,oy2=cy-hy,oz2=cz-pz;
 cam.position.set(px+ox2*q,hy+oy2*q,pz+oz2*q);hero.visible=camD>.7;
 if(camD<1)cam.lookAt(cam.position.x-ox2,cam.position.y-oy2,cam.position.z-oz2);else cam.lookAt(fx,fy+1.4,fz)}
-cam.updateMatrixWorld();fadeNear(dt);updateLabels();
+cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();ren.shadowMap.needsUpdate=(frame^=1)==1;
 if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);if((tick+=dt)>3){tick=0;save()}ren.render(scene,cam)}
 let sid,lid,lx,ly;const st=$('stick');
 const zn=$('zone');let jx,jy;
 function joy(e){const x=(e.clientX-jx)/56,y=(e.clientY-jy)/56,m=Math.hypot(x,y),k=m<.12?0:Math.min(1,(m-.12)/.78)/m;move.x=x*k;move.y=y*k;const c=56/Math.max(1,m);$('nub').style.transform=`translate(${x*c}px,${y*c}px)`}
-const rest=()=>{sid=null;runHeld=false;$('runBtn').classList.remove('active');move.x=move.y=0;$('nub').style.transform='';st.style.left=st.style.top=st.style.bottom=''};
+const rest=()=>{sid=null;move.x=move.y=0;$('nub').style.transform='';st.style.left=st.style.top=st.style.bottom=''};
 zn.onpointerdown=e=>{sid=e.pointerId;zn.setPointerCapture(sid);const r=w.getBoundingClientRect();jx=Math.max(r.left+80,e.clientX);jy=Math.min(r.bottom-80,e.clientY);st.style.left=jx-r.left-72+'px';st.style.top=jy-r.top-72+'px';st.style.bottom='auto';joy(e)};
 zn.onpointermove=e=>{if(e.pointerId===sid)joy(e)};zn.onpointerup=zn.onpointercancel=rest;
 const cv=ren.domElement,look=$('lookZone');function lookStart(e){if(e.target.closest&&e.target.closest('button'))return;lookPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{look.setPointerCapture(e.pointerId)}catch(_e){}}function lookMove(e){const p=lookPointers.get(e.pointerId);if(!p)return;yaw-=(e.clientX-p.x)*.008;pitch=Math.max(0,Math.min(1.1,pitch+(e.clientY-p.y)*.005));p.x=e.clientX;p.y=e.clientY}function lookEnd(e){lookPointers.delete(e.pointerId)}look.onpointerdown=lookStart;look.onpointermove=lookMove;look.onpointerup=look.onpointercancel=lookEnd;
 const act=()=>{if(near&&!busy)near.go()};$('act').onpointerdown=e=>{e.preventDefault();act()};
 
-$('runBtn').onpointerdown=e=>{e.preventDefault();runHeld=true;$('runBtn').classList.add('active')};$('runBtn').onpointerup=$('runBtn').onpointercancel=$('runBtn').onpointerleave=()=>{runHeld=false;$('runBtn').classList.remove('active')};
+$('runBtn').onpointerdown=e=>{e.preventDefault();runHeld=true;$('runBtn').classList.add('active')};$('runBtn').onpointerup=$('runBtn').onpointercancel=$('runBtn').onlostpointercapture=()=>{runHeld=false;$('runBtn').classList.remove('active')};
 $('jumpBtn').onpointerdown=e=>{e.preventDefault();jumpQueued=true};
 $('mapBtn').onclick=()=>{yaw=0;pitch=.38;camD=4.5};
 addEventListener('pointerup',audio);
-$('snd').onclick=()=>{audio();mute=!mute;out.gain.value=mute?0:1;$('snd').textContent=mute?'Sound off':'Sound on'};
+const icon=()=>$('snd').textContent=mute?'🔇':'🔊';icon();$('snd').onclick=()=>{mute=!mute;audio();if(out)out.gain.value=mute?0:1;icon();try{localStorage.setItem('kurohama-mute',mute?'1':'0')}catch(e){}};
+$('fsBtn').onclick=()=>{const D=document,E=D.documentElement,on=D.fullscreenElement||D.webkitFullscreenElement,f=on?D.exitFullscreen||D.webkitExitFullscreen:E.requestFullscreen||E.webkitRequestFullscreen,no=()=>{if(!busy)say('','Is browser me fullscreen allowed nahi hai. iPhone par Share → Add to Home Screen try karo.')};if(!f)return no();const p=f.call(on?D:E);if(p&&p.catch)p.catch(no)};
+addEventListener('fullscreenchange',size);addEventListener('webkitfullscreenchange',size);
+addEventListener('pagehide',()=>{if(!cine)save()});
 $('rst').onclick=()=>{if(busy)return;say('','Restart Chapter 1 and erase saved progress?',[['Restart',()=>{S={stage:0,seen:[],met:[],hearts:{},pos:[0,0,11.8],v:4};px=0;py=0;pz=11.8;sky.set(0x9fd4ff);scene.fog.color.set(0x9fd4ff);sun.color.set(0xfff0d8);hemi.intensity=.65}],['Cancel',()=>{}]])};
 onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key=='e')act()};onkeyup=e=>keys[e.key.toLowerCase()]=false;oncontextmenu=e=>e.preventDefault();
 if(!S.stage)say('','Kurohama: The Hollow Curse. Chapter 1. Your first day, Haru. Two-thumb controls: left thumb moves with the joystick; right thumb swipes to turn the camera and taps the action, jump and sprint buttons.');
@@ -4822,7 +4827,7 @@ let root,mixer,cur,clock=0,wait=1,goal=4;const act={};
 function play(n){const a=act[n];if(a===cur)return;a.reset().setEffectiveWeight(1).play();if(cur)cur.crossFadeTo(a,.25,false);cur=a}
 new T.GLTFLoader().parse(bytes(NPC_GLB),'',g=>{root=new T.Group();root.name='RiggedNewStudent';root.position.set(2,0,8);scene.add(root);window.kurohamaNpcPos=root.position;window.kurohamaNpc=root;
 const v=new T.Group();v.rotation.y=-PI/2;v.scale.setScalar(1.72);v.position.y=.86;v.add(g.scene);const sh=blob();sh.scale.setScalar(.72);root.add(v,sh);
-g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9;o.material.emissiveMap=o.material.map;o.material.emissive.set(0x666666)}});label('New Student',root,1.98);
+g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9;o.material.emissiveMap=o.material.map;o.material.emissive.set(0x666666)}});
 mixer=new T.AnimationMixer(g.scene);for(const c of g.animations)act[c.name]=mixer.clipAction(c);play('Idle')},e=>console.error('NPC model failed to load',e));
 window.kurohamaNpcUpdate=dt=>{if(!root)return;clock+=dt;const p=root.position,near=Math.hypot(px-p.x,pz-p.z)<3;let face=root.rotation.y,walking=false;
 if(near)face=Math.atan2(px-p.x,pz-p.z);else if(wait>0)wait-=dt;else{const d=goal-p.z;face=d<0?PI:0;walking=true;p.z+=Math.sign(d)*Math.min(Math.abs(d),.8*dt);if(Math.abs(goal-p.z)<.01){goal=goal<6?8:4;wait=3}}
