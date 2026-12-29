@@ -1,41 +1,30 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Extractor v4</h3>
+<h3>Akil Scan v5</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
 f.onchange=async()=>{
-  out.innerHTML='Scan...';
-  const text=await f.files[0].text();
-  let n=0; const items=[];
-  const reg=/(?:data:[^;,[STRIPPED]
-  let clean=text.replace(reg,(m,q,b64)=>{
-    n++;
-    const name='asset'+n;
-    items.push({name,b64});
-    return (q||'"')+'assets/'+name+(q||'"');
-  });
-  let h='<p><b>'+n+' assets mile</b></p>';
-  items.forEach((it,i)=>{
-    h+='<p>'+it.name+' '+(it.b64.length*0.75/1048576).toFixed(2)+' MB start '+it.b64.slice(0,6)+' <button onclick="dl('+i+')">Download</button></p>';
-  });
-  window.dl=i=>{
-    const it=items[i];
-    const bin=atob(it.b64);
-    const bytes=new Uint8Array(bin.length);
-    for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
-    let ext='bin';
-    if(bin.startsWith('glTF'))ext='glb';
-    else if(bytes[0]==0x89)ext='png';
-    else if(bytes[0]==0xFF)ext='jpg';
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([bytes]));
-    a.download=it.name+'.'+ext;
-    a.click();
-  };
-  const url=URL.createObjectURL(new Blob([clean],{type:'text/html'}));
-  h+='<p><a href="'+url+'" download="index.html"><b>Download index.html</b></a></p>';
-  out.innerHTML=h;
+  try{
+    out.innerHTML='File padh raha hu...';
+    const text=await f.files[0].text();
+    let h='<p>Size: '+(text.length/1048576).toFixed(2)+' MB</p>';
+    let pos=0,n=0;
+    while(true){
+      const i=text.indexOf('base64,',pos);
+      if(i<0)break;
+      const start=i+7;
+      let end=start;
+      while(end<text.length && /[A-Za-z0-9+/=]/.test(text[end]))end++;
+      n++;
+      h+='<p>'+n+': '+((end-start)*0.75/1048576).toFixed(2)+' MB, start '+text.slice(start,start+8)+'</p>';
+      pos=end;
+    }
+    h+='<p><b>Kul base64 wale: '+n+'</b></p>';
+    out.innerHTML=h;
+  }catch(e){
+    out.innerHTML='Error: '+e.message;
+  }
 };
 </script>
