@@ -1,0 +1,41 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">
+<body style="font-family:sans-serif;padding:20px">
+<h2>Kurohama Patch Tool</h2>
+<p>index.html select karo, patch lag jayega aur nayi file download hogi.</p>
+<input type=file id=f accept=".html">
+<pre id=o style="white-space:pre-wrap"></pre>
+<script>
+const P=[
+[`for(const x of[-20,-14,-8,8,14,20]){
+ d(x,-7.8,3.1,1.2,.25,0x8a5a3c,.05,false);
+ for(let n=0;n<5;n++)d(x-1.1+n*.55,-7.8,.34,.34,.4,[0xff7896,0xffd34d,0xb07cff,0xf4f0df][n%4],.3,false);
+}`,
+`for(const s of[-1,1])for(const z of[-2,6]){
+ d(s*4.15,z,.6,2,.1,0x8a5a3c,.42,false);d(s*4.45,z,.1,2,.5,0x8a5a3c,.62,false);
+ for(const u of[-.85,.85])d(s*4.15,z+u,.5,.12,.42,DK,0,false);
+ solids.push({x1:s*4.2-.4,x2:s*4.2+.4,z1:z-1,z2:z+1,y0:0,y1:1.1,lv:0,nocam:1});
+}`],
+[`for(const x of[-17,-11,-5,5,11,17]){d(x,-10.4,3,1,.35,0x8a5a3c);for(let i=0;i<5;i++)d(x-1.2+i*.6,-10.4,.3,.3,.35,[0xff6f91,0xffd34d,0xb07cff][i%3],.35,false)}`,``],
+[`function collide(){for(let k=0;k<2;k++){`,
+`const NOGO=[[-20,-1.2,-12,-11.15],[1.2,20,-12,-11.15],[-13.45,-6.85,9.7,10.3],[6.85,13.45,9.7,10.3]].map(([x1,x2,z1,z2])=>({x1,x2,z1,z2,y0:0,y1:3}));
+function npcBlocked(x,z,y){const hit=q=>!(q.y1<=y+.45||q.y0>=y+1.6)&&Math.hypot(x-Math.max(q.x1,Math.min(q.x2,x)),z-Math.max(q.z1,Math.min(q.z2,z)))<.35;return solids.some(hit)||NOGO.some(hit)}
+function roam(p,dt){const g=p.g,q=g.position,run=p.mode=='run',R=run?3.5:2,sp=run?2.2:.8;
+if(p.h===undefined)p.h=p.t*2;if(p.wait>0){p.wait-=dt;return 0}
+const nx=q.x+Math.sin(p.h)*sp*dt,nz=q.z+Math.cos(p.h)*sp*dt,ahead=Math.hypot(nx-px,nz-pz);
+if(Math.abs(q.y-py)<1.5&&ahead<1&&ahead<Math.hypot(q.x-px,q.z-pz))return 0;
+const far=Math.hypot(nx-p.x,nz-p.z)>R&&Math.hypot(nx-p.x,nz-p.z)>Math.hypot(q.x-p.x,q.z-p.z);
+if(far||(npcBlocked(nx,nz,q.y)&&!npcBlocked(q.x,q.z,q.y))){const home=Math.hypot(p.x-q.x,p.z-q.z)>.3?Math.atan2(p.x-q.x,p.z-q.z):p.h+Math.PI;p.h=home+(Math.random()-.5)*2.5;p.wait=.4;return 0}
+q.x=nx;q.z=nz;g.rotation.y=p.h;return Math.sin(p.t*(run?11:6))*.6}
+function collide(){for(let k=0;k<2;k++){`],
+[`if(p.mode=='walk'||p.mode=='run'){const v=p.mode=='run'?.9:.35,r=p.mode=='run'?4:2.5,gx=p.x+Math.sin(p.t*v)*r,gz=p.z+Math.cos(p.t*v)*(p.mode=='run'?4:.8);const ahead=Math.hypot(gx-px,gz-pz);if(Math.abs(g.position.y-py)<1.5&&ahead<1&&ahead<Math.hypot(g.position.x-px,g.position.z-pz))p.t-=dt;else{g.rotation.y=Math.atan2(gx-g.position.x,gz-g.position.z);g.position.x=gx;g.position.z=gz;k=Math.sin(p.t*(p.mode=='run'?11:6))*.6}}`,
+`if(p.mode=='walk'||p.mode=='run')k=roam(p,dt);`]
+];
+f.onchange=async()=>{let t=await f.files[0].text(),log='';
+P.forEach((p,i)=>{const c=t.split(p[0]).length-1;
+if(c==1){t=t.replace(p[0],p[1]);log+='Patch '+(i+1)+': lag gaya\n'}
+else log+='Patch '+(i+1)+': NAHI mila ('+c+' baar)\n'});
+o.textContent=log;
+if(!log.includes('NAHI')){const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));
+a.download='index.html';a.click();o.textContent+='\nNayi index.html download ho gayi.'}};
+</script>
