@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Extractor v10</h3>
+<h3>Akil Extractor v11</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
@@ -22,7 +22,7 @@ f.onchange=async()=>{
         const prefix=t.slice(qs+1,s);
         const b64=t.slice(s,e);
         const n=assets.length+1;
-        let ext='bin';
+        let ext=prefix.includes('jpeg')?'jpg':'bin';
         if(b64.startsWith('Z2xURg'))ext='glb';
         else if(b64.startsWith('[STRIPPED 4 bytes]'))ext='jpg';
         else if(b64.startsWith('iVBOR'))ext='png';
@@ -38,7 +38,7 @@ f.onchange=async()=>{
         const prefix=t.slice(qs+1,s);
         const b64=t.slice(s,e);
         const n=assets.length+1;
-        let ext='bin';
+        let ext=prefix.includes('jpeg')?'jpg':'bin';
         if(b64.startsWith('[STRIPPED 4 bytes]'))ext='jpg';
         else if(b64.startsWith('iVBOR'))ext='png';
         const name='asset'+n+'.'+ext+(ext=='jpg'?'':'.txt');
@@ -68,7 +68,7 @@ f.onchange=async()=>{
   const pos=result.indexOf('<script type="text/plain"');
   result=result.slice(0,pos)+boot+result.slice(pos);
   let h='<p><b>'+assets.length+' assets bane</b></p>';
-  assets.forEach((a,i)=>{
+  assets.forEach(a=>{
     h+='<p>'+a.name+' '+(a.b64.length*0.75/1048576).toFixed(2)+' MB</p>';
   });
   const url=URL.createObjectURL(new Blob([result],{type:'text/html'}));
