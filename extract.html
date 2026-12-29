@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Extractor v13</h3>
+<h3>Akil Extractor v14</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
@@ -63,6 +63,7 @@ f.onchange=async()=>{
     +'dbg.style="position:fixed;top:0;left:0;z-index:99999;background:#000;color:#0f0;font:14px monospace;padding:8px;max-width:100%";'
     +'document.body.appendChild(dbg);'
     +'window.addEventListener("error",e=>{dbg.textContent="ERROR: "+e.message});'
+    +'window.addEventListener("unhandledrejection",e=>{dbg.textContent="PROMISE ERROR: "+(e.reason&&e.reason.message||e.reason)});'
     +'(async()=>{try{'
     +'const names='+names+';'
     +'for(let i=0;i<names.length;i++){const name=names[i];'
@@ -80,10 +81,10 @@ f.onchange=async()=>{
     +'if(old.src){sc.src=old.src;await new Promise(r=>{sc.onload=r;sc.onerror=r;document.body.appendChild(sc)});}'
     +'else{sc.textContent=old.textContent;document.body.appendChild(sc);}'
     +'}'
+    +'for(const ms of[100,500,1000,2000,4000])setTimeout(()=>{'
     +'document.dispatchEvent(new Event("DOMContentLoaded",{bubbles:true}));'
-    +'window.dispatchEvent(new Event("load"));'
+    +'window.dispatchEvent(new Event("load"));},ms);'
     +'dbg.textContent="Started";'
-    +'setTimeout(()=>dbg.remove(),5000);'
     +'}catch(err){dbg.textContent="FAIL: "+err.message}})();'
     +'</scr'+'ipt>';
   const pos=result.indexOf('<script type="text/plain"');
