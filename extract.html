@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Extractor v11</h3>
+<h3>Akil Extractor v12</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
@@ -26,7 +26,7 @@ f.onchange=async()=>{
         if(b64.startsWith('Z2xURg'))ext='glb';
         else if(b64.startsWith('[STRIPPED 4 bytes]'))ext='jpg';
         else if(b64.startsWith('iVBOR'))ext='png';
-        const name='asset'+n+'.'+ext+(ext=='jpg'?'':'.txt');
+        const name='asset'+n+'.'+ext+(ext=='glb'?'.txt':'');
         assets.push({name,b64});
         result+=t.slice(last,qs);
         result+=(prefix?"'"+prefix+"'+":'')+"window.__B64['"+name+"']";
@@ -41,7 +41,7 @@ f.onchange=async()=>{
         let ext=prefix.includes('jpeg')?'jpg':'bin';
         if(b64.startsWith('[STRIPPED 4 bytes]'))ext='jpg';
         else if(b64.startsWith('iVBOR'))ext='png';
-        const name='asset'+n+'.'+ext+(ext=='jpg'?'':'.txt');
+        const name='asset'+n+'.'+ext+(ext=='glb'?'.txt':'');
         assets.push({name,b64});
         result+=t.slice(last,qs);
         result+="'"+prefix+"'+window.__B64['"+name+"']";
