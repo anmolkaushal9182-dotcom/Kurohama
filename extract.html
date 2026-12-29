@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Extractor v9 FINAL</h3>
+<h3>Akil Extractor v10</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
@@ -24,9 +24,9 @@ f.onchange=async()=>{
         const n=assets.length+1;
         let ext='bin';
         if(b64.startsWith('Z2xURg'))ext='glb';
-        else if(b64.startsWith('/9j/'))ext='jpg';
+        else if(b64.startsWith('[STRIPPED 4 bytes]'))ext='jpg';
         else if(b64.startsWith('iVBOR'))ext='png';
-        const name='asset'+n+'.'+ext;
+        const name='asset'+n+'.'+ext+(ext=='jpg'?'':'.txt');
         assets.push({name,b64});
         result+=t.slice(last,qs);
         result+=(prefix?"'"+prefix+"'+":'')+"window.__B64['"+name+"']";
@@ -39,9 +39,9 @@ f.onchange=async()=>{
         const b64=t.slice(s,e);
         const n=assets.length+1;
         let ext='bin';
-        if(b64.startsWith('/9j/'))ext='jpg';
+        if(b64.startsWith('[STRIPPED 4 bytes]'))ext='jpg';
         else if(b64.startsWith('iVBOR'))ext='png';
-        const name='asset'+n+'.'+ext;
+        const name='asset'+n+'.'+ext+(ext=='jpg'?'':'.txt');
         assets.push({name,b64});
         result+=t.slice(last,qs);
         result+="'"+prefix+"'+window.__B64['"+name+"']";
@@ -69,15 +69,8 @@ f.onchange=async()=>{
   result=result.slice(0,pos)+boot+result.slice(pos);
   let h='<p><b>'+assets.length+' assets bane</b></p>';
   assets.forEach((a,i)=>{
-    h+='<p>'+a.name+' '+(a.b64.length*0.75/1048576).toFixed(2)+' MB <button onclick="dl('+i+')">Download</button></p>';
+    h+='<p>'+a.name+' '+(a.b64.length*0.75/1048576).toFixed(2)+' MB</p>';
   });
-  window.dl=i=>{
-    const a=assets[i],bin=atob(a.b64),bytes=new Uint8Array(bin.length);
-    for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
-    const link=document.createElement('a');
-    link.href=URL.createObjectURL(new Blob([bytes]));
-    link.download=a.name;link.click();
-  };
   const url=URL.createObjectURL(new Blob([result],{type:'text/html'}));
   h+='<p><a href="'+url+'" download="index.html"><b>Download index.html</b></a></p>';
   out.innerHTML=h;
