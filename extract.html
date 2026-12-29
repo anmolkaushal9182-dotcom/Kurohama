@@ -1,22 +1,69 @@
 <!DOCTYPE html>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<body style="font-family:monospace;padding:16px;font-size:13px">
-<h3>Diag v2</h3>
-<input type="file" id="f">
-<pre id="out" style="white-space:pre-wrap;word-break:break-all"></pre>
+<title>Kurohama Extractor</title>
+<body style="font-family:sans-serif;padding:20px;background:#1b1430;color:#fff">
+<h3>Kurohama Extractor</h3>
+<p>Akil.html select karo. Zip download hogi jisme assets folder aur nayi index.html hogi.</p>
+<input type="file" id="f" accept=".html,.txt">
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-f.onchange=async()=>{
-  const t=await f.files[0].text();
-  let h='';
-  const terms=['placeHallModels','bytes(','GLB_DATA','Kurohama High','remove()','style.display','visibility','opacity=0','classList','setTimeout','Promise','async','await','onLoad','parse('];
-  for(const term of terms){
-    const idxs=[];let p=0;
-    while((p=t.indexOf(term,p))>=0&&idxs.length<4){idxs.push(p);p+=term.length}
-    h+='\n== '+term+': '+idxs.length+(idxs.length>=4?'+':'')+'\n';
-    for(const i of idxs){
-      h+='...'+t.slice(Math.max(0,i-100),i+160).replace(/[A-Za-z0-9+/=]{60,}/g,'[B64]').replace(/\s+/g,' ')+'...\n';
-    }
+const out=document.getElementById('out');
+function b64ToBytes(b){const s=atob(b),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+document.getElementById('f').onchange=async e=>{
+  const file=e.target.files[0]; if(!file)return;
+  out.textContent='Padh raha hu...';
+  let html=await file.text();
+  const origSize=html.length;
+  const assets=[]; const used={};
+  html=html.replace(/(['"])([A-Za-z0-9+/=]{5000,})\1/g,(m,q,b64,offset,str)=>{
+    if(!b64.startsWith('Z2xURg'))return m;
+    const before=str.slice(Math.max(0,offset-90),offset);
+    const nm=before.match(/([\w\- ]+\.glb)['"]\s*:\s*$/i)||before.match(/([\w]+)\s*=\s*$/);
+    let name=nm?nm[1].trim().replace(/\s+/g,'-').toLowerCase():'model-'+assets.length+'.glb';
+    if(!name.endsWith('.glb'))name+='.glb';
+    if(used[name])name=name.replace('.glb','-'+assets.length+'.glb');
+    used[name]=1;
+    const token='__ASSET_'+assets.length+'__';
+    assets.push({token,name,bytes:b64ToBytes(b64)});
+    return q+token+q;
+  });
+  if(!assets.length){out.textContent='Koi model nahi mila. Sahi file select ki hai?';return}
+  // Original scripts ko roko, pehle assets load honge phir chalenge
+  html=html.replace(/<script(?![^>]*\bsrc=)([^>]*)>/gi,'<script type="text/x-game"$1>');
+  const map={}; assets.forEach(a=>map[a.token]='assets/'+a.name);
+  const boot=`<script>
+(async()=>{
+  const map=${JSON.stringify(map)};
+  const cache={};
+  async function getB64(path){
+    const buf=await (await fetch(path)).arrayBuffer();
+    const bytes=new Uint8Array(buf); let s='';
+    for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+    return btoa(s);
   }
-  out.textContent=h;
+  for(const t in map)cache[t]=await getB64(map[t]);
+  const scripts=[...document.querySelectorAll('script[type="text/x-game"]')];
+  for(const old of scripts){
+    let code=old.textContent;
+    for(const t in cache)code=code.split(t).join(cache[t]);
+    const s=document.createElement('script'); s.textContent=code;
+    document.body.appendChild(s);
+  }
+})();
+<\/script>`;
+  html=html.includes('</body>')?html.replace('</body>',boot+'</body>'):html+boot;
+  const zip=new JSZip();
+  zip.file('index.html',html);
+  const folder=zip.folder('assets');
+  assets.forEach(a=>folder.file(a.name,a.bytes));
+  zip.file('REPORT.txt','Models: '+assets.length+'\nPurani size: '+(origSize/1048576).toFixed(2)+' MB\nNayi index: '+(html.length/1024).toFixed(0)+' KB\n\n'+assets.map(a=>a.name+'  '+(a.bytes.length/1024).toFixed(0)+' KB').join('\n'));
+  out.textContent='Zip bana raha hu...';
+  const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='kurohama-split.zip'; a.click();
+  out.textContent='Ho gaya!\nModels nikle: '+assets.length+'\nPurani file: '+(origSize/1048576).toFixed(2)+' MB\nNayi index.html: '+(html.length/1024).toFixed(0)+' KB\n\n'+assets.map(x=>x.name).join('\n');
 };
 </script>
+</body>
