@@ -1,32 +1,19 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Scan v6</h3>
+<h3>Akil Scan v7</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
 f.onchange=async()=>{
-  out.innerHTML='Scan...';
   const t=await f.files[0].text();
-  let h='<p>Size: '+(t.length/1048576).toFixed(2)+' MB</p>';
-  const words=['glTF','.glb','GLTFLoader','atob','Uint8Array','pako','inflate','DecompressionStream','fetch(','.png','.jpg','data:'];
-  words.forEach(w=>{
-    h+='<p>'+w+': '+(t.split(w).length-1)+'</p>';
-  });
-  let run=0,big=[];
-  for(let i=0;i<=t.length;i++){
-    const c=t.charCodeAt(i);
-    const ok=(c>=65&&c<=90)||(c>=97&&c<=122)||(c>=48&&c<=57)||c==43||c==47||c==61;
-    if(ok)run++;
-    else{
-      if(run>20000)big.push({len:run,start:t.slice(i-run,i-run+10)});
-      run=0;
-    }
-  }
-  h+='<p><b>Lambe text hisse: '+big.length+'</b></p>';
-  big.forEach((b,i)=>{
-    h+='<p>'+(i+1)+': '+(b.len/1048576).toFixed(2)+' MB, start '+b.start+'</p>';
-  });
-  out.innerHTML=h;
+  const i=t.indexOf('Z2xURg');
+  let end=i;
+  while(end<t.length && /[A-Za-z0-9+/=]/.test(t[end]))end++;
+  out.innerHTML='<p><b>Model se pehle:</b></p><pre style="white-space:pre-wrap;word-break:break-all">'
+    +t.slice(i-300,i).replace(/</g,'&lt;')
+    +'</pre><p><b>Model ke baad:</b></p><pre style="white-space:pre-wrap;word-break:break-all">'
+    +t.slice(end,end+300).replace(/</g,'&lt;')
+    +'</pre>';
 };
 </script>
