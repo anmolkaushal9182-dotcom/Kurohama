@@ -1,20 +1,41 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:sans-serif;padding:20px">
-<h3>Akil Scan v3</h3>
+<h3>Akil Extractor v4</h3>
 <input type="file" id="f">
 <div id="out"></div>
 <script>
 f.onchange=async()=>{
-  out.innerHTML='Scan ho raha hai...';
+  out.innerHTML='Scan...';
   const text=await f.files[0].text();
-  const a=[...text.matchAll(/data:[^;,[STRIPPED]
-  const b=[...text.matchAll(/"([A-Za-z0-9+/=]{20000,})"/g)];
-  let h='<p>File size: '+(text.length/1048576).toFixed(2)+' MB</p>';
-  h+='<p>data wale: '+a.length+'</p>';
-  a.forEach((m,i)=>{h+='<p>D'+(i+1)+': '+(m[1].length*0.75/1048576).toFixed(2)+' MB, start: '+m[1].slice(0,8)+'</p>'});
-  h+='<p>quote wale bade: '+b.length+'</p>';
-  b.forEach((m,i)=>{h+='<p>Q'+(i+1)+': '+(m[1].length*0.75/1048576).toFixed(2)+' MB, start: '+m[1].slice(0,8)+'</p>'});
+  let n=0; const items=[];
+  const reg=/(?:data:[^;,[STRIPPED]
+  let clean=text.replace(reg,(m,q,b64)=>{
+    n++;
+    const name='asset'+n;
+    items.push({name,b64});
+    return (q||'"')+'assets/'+name+(q||'"');
+  });
+  let h='<p><b>'+n+' assets mile</b></p>';
+  items.forEach((it,i)=>{
+    h+='<p>'+it.name+' '+(it.b64.length*0.75/1048576).toFixed(2)+' MB start '+it.b64.slice(0,6)+' <button onclick="dl('+i+')">Download</button></p>';
+  });
+  window.dl=i=>{
+    const it=items[i];
+    const bin=atob(it.b64);
+    const bytes=new Uint8Array(bin.length);
+    for(let j=0;j<bin.length;j++)bytes[j]=bin.charCodeAt(j);
+    let ext='bin';
+    if(bin.startsWith('glTF'))ext='glb';
+    else if(bytes[0]==0x89)ext='png';
+    else if(bytes[0]==0xFF)ext='jpg';
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([bytes]));
+    a.download=it.name+'.'+ext;
+    a.click();
+  };
+  const url=URL.createObjectURL(new Blob([clean],{type:'text/html'}));
+  h+='<p><a href="'+url+'" download="index.html"><b>Download index.html</b></a></p>';
   out.innerHTML=h;
 };
 </script>
