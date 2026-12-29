@@ -1,26 +1,20 @@
 <!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <body style="font-family:monospace;padding:16px;font-size:13px">
-<h3>Diag v1</h3>
+<h3>Diag v2</h3>
 <input type="file" id="f">
 <pre id="out" style="white-space:pre-wrap;word-break:break-all"></pre>
 <script>
 f.onchange=async()=>{
   const t=await f.files[0].text();
-  let h='Size: '+(t.length/1048576).toFixed(2)+' MB\n\n';
-  const scripts=[...t.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)];
-  h+='Scripts: '+scripts.length+'\n';
-  scripts.forEach((m,i)=>{
-    h+=(i+1)+'. attrs=['+m[1].trim().slice(0,120)+'] len='+m[2].length+'\n';
-    h+='   start: '+m[2].trim().slice(0,150).replace(/\s+/g,' ')+'\n';
-  });
-  const terms=['DOMContentLoaded','window.onload','addEventListener','Loading','init(','startGame','requestAnimationFrame','THREE','import ','type="module"','canvas'];
+  let h='';
+  const terms=['placeHallModels','bytes(','GLB_DATA','Kurohama High','remove()','style.display','visibility','opacity=0','classList','setTimeout','Promise','async','await','onLoad','parse('];
   for(const term of terms){
     const idxs=[];let p=0;
-    while((p=t.indexOf(term,p))>=0&&idxs.length<3){idxs.push(p);p+=term.length}
-    h+='\n== '+term+': '+idxs.length+(idxs.length>=3?'+':'')+'\n';
+    while((p=t.indexOf(term,p))>=0&&idxs.length<4){idxs.push(p);p+=term.length}
+    h+='\n== '+term+': '+idxs.length+(idxs.length>=4?'+':'')+'\n';
     for(const i of idxs){
-      h+='...'+t.slice(Math.max(0,i-80),i+120).replace(/[A-Za-z0-9+/=]{60,}/g,'[B64]').replace(/\s+/g,' ')+'...\n';
+      h+='...'+t.slice(Math.max(0,i-100),i+160).replace(/[A-Za-z0-9+/=]{60,}/g,'[B64]').replace(/\s+/g,' ')+'...\n';
     }
   }
   out.textContent=h;
