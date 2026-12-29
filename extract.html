@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<body style="font-family:sans-serif;padding:20px">
+<h3>Akil Extractor</h3>
+<p>Apni Akil.html file select karo:</p>
+<input type="file" id="f">
+<div id="out"></div>
+<script>
+const ext={'model/gltf-binary':'glb','image/png':'png','image/jpeg':'jpg','image/webp':'webp','audio/mpeg':'mp3','audio/wav':'wav'};
+f.onchange=async()=>{
+  const text=await f.files[0].text();
+  let n=0; const links=[];
+  const clean=text.replace(/data:([^;,]+);base64,([A-Za-z0-9+/=]+)/g,(m,mime,b64)=>{
+    n++;
+    const name='asset'+n+'.'+(ext[mime]||'bin');
+    const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+    const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+    links.push('<p><a href="'+url+'" download="'+name+'">Download '+name+' ('+(bytes.length/1048576).toFixed(2)+' MB)</a></p>');
+    return 'assets/'+name;
+  });
+  const codeUrl=URL.createObjectURL(new Blob([clean],{type:'text/html'}));
+  out.innerHTML='<p><b>'+n+' assets mile.</b> Ek ek karke sab download karo:</p>'
+    +links.join('')
+    +'<p><a href="'+codeUrl+'" download="index.html"><b>Download index.html (chhota code)</b></a></p>';
+};
+    </script>
