@@ -5,10 +5,22 @@
 <style>body{margin:0;background:#1b1430;color:#fff;font-family:sans-serif}
 #dbg{position:fixed;top:0;left:0;z-index:99999;background:#000;color:#0f0;padding:6px 10px;font:14px monospace;max-width:100vw;word-break:break-all}</style>
 </head><body>
-<div id="dbg">v16 loading...</div>
+<div id="dbg">v17 loading...</div>
 <script>
 const dbg=document.getElementById('dbg');
-const log=m=>{dbg.textContent=m};
+let msg='v17',tick=0;
+const log=m=>{msg=m};
+setInterval(()=>{
+  tick++;
+  dbg.textContent=msg+' | tick '+tick;
+  if(tick>=5){
+    const l=document.getElementById('loading');
+    if(l)l.remove();
+    document.querySelectorAll('div').forEach(d=>{
+      if(d.children.length===0&&d.textContent.includes('Loading Kurohama'))d.remove();
+    });
+  }
+},1000);
 const _log=console.log.bind(console);
 console.log=(...a)=>{_log(...a);const s=a.join(' ');
   if(s.includes('SUCCESS')||s.includes('ERROR'))log(s.slice(0,120))};
@@ -43,16 +55,13 @@ addEventListener('unhandledrejection',e=>log('REJ: '+(e.reason&&e.reason.message
   for(const node of [...doc.body.childNodes]){
     if(node.nodeName!=='SCRIPT')document.body.appendChild(document.importNode(node,true));
   }
+  log('Scripts chal rahe hain');
   for(const sc of doc.querySelectorAll('script')){
     const s=document.createElement('script');
     if(sc.src){s.src=sc.src;await new Promise((res,rej)=>{s.onload=res;s.onerror=()=>rej(new Error('load '+sc.src));document.body.appendChild(s)})}
     else{s.textContent=sc.textContent;document.body.appendChild(s)}
   }
-  log('Started');
-  setTimeout(()=>{
-    const l=document.getElementById('loading');
-    if(l){l.remove();log('Parda hataya')}
-  },8000);
+  log('Started v17');
  }catch(e){log('FAIL: '+e.message)}
 })();
 </script>
