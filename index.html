@@ -1097,7 +1097,7 @@ function setHaruAction(n){if(n===haruAction)return;haruAction=n;phase=0}
 function floorAt(){let f=0;for(const s of solids)if(!s.open&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.65)f=Math.max(f,s.y1);const stair=(cx,base)=>{if(Math.abs(px-cx)>2.75||pz>-28.45||pz<-36.55)return null;const u=Math.max(0,Math.min(1,(-pz-28.75)/7.5));return base+FH*u};const a=stair(-3.75,0),b=stair(3.75,FH);if(a!==null&&Math.abs(py-a)<1.25)f=Math.max(f,a);if(b!==null&&Math.abs(py-b)<1.25)f=Math.max(f,b);return f}
 function loop(t){raf=requestAnimationFrame(loop);if(t-last<15)return;const dt=Math.max(0,Math.min((t-last)/1000,.05));last=t;fa+=(dt-fa)*.03;if(t>5000&&fa>.043&&PR>.8){PR=Math.max(.8,PR-.25);ren.setPixelRatio(PR);size();fa=.016}
 let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(x,z);if(m>1){x/=m;z/=m;m=1}if(busy)m=0;
-const c=Math.cos(yaw),s=Math.sin(yaw),want=runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0,dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
+const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
 if(m>.1){const d=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-10*dt))}
 if(jumpQueued&&py<=floorAt()+.08){vy=7.2;jumpQueued=false}vy-=18*dt;py+=vy*dt;const f=floorAt();if(py<=f||(vy<=0&&py-f<.45)){py=f;vy=0}
@@ -4873,9 +4873,9 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
 
   const movers=[];
   // ek clone, apne alag mixer ke saath. mirror=true to x ulta
-  const leaf=(width,height,mirror,solid)=>{
-   const copy=turn.clone(true),g=new T.Group();g.add(copy);
-   const s=width/size.x;g.scale.set(mirror?-s:s,height/size.y,s);
+  const leaf=(width,height,mirror,solid,tpl=turn,dim=size)=>{
+   const copy=tpl.clone(true),g=new T.Group();g.add(copy);
+   const s=width/dim.x;g.scale.set(mirror?-s:s,height/dim.y,s);
    const mixer=new T.AnimationMixer(copy),action=mixer.clipAction(clip);
    action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;
    movers.push({solid,mixer,action,open:false});
@@ -4899,12 +4899,31 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
   });
 
   // ----- main entrance double gate -----
+  // gate ke palle me model ki sthir chaukhat (beech ka khamba) nahi chahiye
+  const moving=new Set(clip.tracks.map(t=>T.PropertyBinding.parseTrackName(t.name).nodeName));
+  const gateT=turn.clone(true),hidden=new T.MeshBasicMaterial({visible:false}),panels=[];
+  gateT.traverse(m=>{if(!m.isMesh)return;let o=m;while(o&&o!==gateT&&!moving.has(o.name))o=o.parent;
+   if(o&&o!==gateT)panels.push(m);else m.material=hidden});
+  let gateSize=size,gateHinge=hingeRight,tpl=turn;
+  if(panels.length){
+   gateT.updateMatrixWorld(true);
+   const b=new T.Box3();for(const m of panels)b.union(new T.Box3().setFromObject(m));
+   const mid=b.getCenter(new T.Vector3());gateSize=b.getSize(new T.Vector3());
+   gateT.position.x-=mid.x;gateT.position.y-=b.min.y;gateT.position.z-=mid.z;gateT.updateMatrixWorld(true);
+   const h=gateT.getObjectByName(T.PropertyBinding.parseTrackName(clip.tracks[0].name).nodeName);
+   gateHinge=!!h&&h.getWorldPosition(new T.Vector3()).x>.01;tpl=gateT;
+  }else tpl=turn;
   const GZ=-11.48,gate={x1:-1.2,x2:1.2,z1:GZ-.12,z2:GZ+.12,y0:0,y1:3.9,lv:0,open:false};
   const front=new T.Group();front.position.z=GZ;
   for(const k of[-1,1]){ // -1 baayan palla, 1 daayan
-   const d1=leaf(1.2,2.4,(k<0)===hingeRight,gate);d1.position.x=k*.6;front.add(d1);
+   const d1=leaf(1.2,2.4,(k<0)===gateHinge,gate,tpl,gateSize);d1.position.x=k*.6;front.add(d1);
   }
-  block(front,0xf5f1e9,0,3.825,0,2.4,2.85,.62); // gate ke upar ki khali jagah
+  // gate ke upar: asli facade deewar wala hi material, utni hi unchai aur gehrai
+  let wallMat=toon(0xf5f1e9);
+  scene.traverse(m=>{if(m.isInstancedMesh&&m.material.color&&m.material.color.getHex()===0xf5f1e9)wallMat=m.material});
+  const top=new T.Mesh(BG,wallMat);top.position.set(0,(2.4+5.119)/2,0);top.scale.set(2.4,5.119-2.4,.62);top.receiveShadow=true;front.add(top);
+  // andar ki taraf: hall ke lintel (z=-12) ke saath barabar
+  const inner=new T.Mesh(BG,toon(W));inner.position.set(0,2.7,-12-GZ);inner.scale.set(4,.6,.4);inner.receiveShadow=true;front.add(inner);
   block(front,0xc99a66,0,2.43,0,2.4,.06,.66);
 
   // ----- yahan tak sab safal: ab purana hatao -----
@@ -4939,6 +4958,95 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
  }catch(e){fail(e)}
 },undefined,fail);
 }catch(e){fail(e)}
+})();
+</script>
+<script type="text/x-game">
+// ===== Exploration: Memory Shards, secret room, vending / notice / piano =====
+(()=>{
+const F=FH,R=2*FH;
+// [x, floor y, z]
+const SPOTS=[[-6.2,F,-13.3],[-3.75,0,-35.6],[22.6,F,-13],[-18.8,0,-36.8],[42,0,-34],[18.8,F,-36.8],
+ [-18.8,F,-36.8],[18,R,-36],[-43,0,-22],[14,0,-42],[-22.8,F,-13],[-18,R,-36]];
+const STORY=['Panna 1: “Aaj Kurohama High me mera pehla din hai. Sakura gir rahe hain.”',
+'Panna 2: “Library me ek purani kitaab mili. Uske panne khaali the.”',
+'Panna 3: “Raat ko khaali panno par apne aap shabd ubhar aaye.”',
+'Panna 4: “Kitaab ne mera naam likha. Maine kisi ko bataya nahi.”',
+'Panna 5: “Seedhiyon ke neeche se kisi ke phusphusane ki awaaz aati hai.”',
+'Panna 6: “Meri dost kehti hai, mera saaya mujhse der se hilta hai.”',
+'Panna 7: “Humne ek chamakta crystal dhoonda. Saaya usse darta hai.”',
+'Panna 8: “Crystal toot raha hai. Har tukde me ek yaad band hai.”',
+'Panna 9: “Agar main bhool jaun, to ye tukde mujhe yaad dilayenge.”',
+'Panna 10: “Maine unhe poore school me chhupa diya hai.”',
+'Panna 11: “Aakhri cheez purane store room me hai, school ke peeche.”',
+'Panna 12: “Tum jo ye padh rahe ho… darwaza ab tumhare liye khulega.”'];
+const hud=(css)=>{const e=document.createElement('div');e.style.cssText='position:absolute;z-index:7;pointer-events:none;color:#fff;font:bold 12px sans-serif;background:#151b2cdd;border:1px solid #ffffff45;border-radius:10px;'+css;w.appendChild(e);return e};
+const count=hud('left:8px;top:76px;padding:5px 10px');
+const page=hud('left:50%;transform:translateX(-50%);bottom:232px;width:80%;max-width:420px;padding:10px 12px;text-align:center;background:#f4e6c4f2;color:#4a3423;font:italic bold 13px serif;display:none');
+let pageTimer;
+const show=t=>{page.textContent=t;page.style.display='block';clearTimeout(pageTimer);pageTimer=setTimeout(()=>page.style.display='none',4000)};
+const have=()=>S.shards||(S.shards=[]);
+
+// shards: ek geometry aur ek glow texture sab share karte hain (koi nayi light nahi)
+const geoS=new T.OctahedronGeometry(.22),matS=new T.MeshBasicMaterial({color:0x8ff4ff});
+const cv=document.createElement('canvas');cv.width=cv.height=64;const g2=cv.getContext('2d'),gr=g2.createRadialGradient(32,32,2,32,32,32);
+gr.addColorStop(0,'rgba(190,250,255,.9)');gr.addColorStop(1,'rgba(90,200,255,0)');g2.fillStyle=gr;g2.fillRect(0,0,64,64);
+const glow=new T.SpriteMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+const sparkle=new T.Sprite(glow);sparkle.visible=false;scene.add(sparkle);let spark=0;
+const shards=SPOTS.map(([x,y,z],i)=>{
+ const m=new T.Group(),gem=new T.Mesh(geoS,matS),halo=new T.Sprite(glow);gem.scale.y=1.5;halo.scale.set(1.3,1.3,1);m.add(gem,halo);m.position.set(x,y+1,z);scene.add(m);
+ const act={x,z,y,r:1.8,label:()=>'Take shard',go(){
+  if(have().includes(i))return;have().push(i);save();
+  [880,1175,1568].forEach((f,k)=>beep(f,.35,.12,'sine',k*.08));
+  sparkle.position.copy(m.position);spark=.6;
+  show(STORY[have().length-1]);
+ }};
+ acts.push(act);return{m,act,y,i};
+});
+
+// ----- secret room: school ke peeche purana store room -----
+const room=new T.Group();G[0].add(room);
+const wall=(x,y,z,wx,h,wz,c)=>{const m=new T.Mesh(BG,toon(c));m.position.set(x,y+h/2,z);m.scale.set(wx,h,wz);m.s=1;room.add(m);
+ const s={x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:y,y1:y+h,lv:0};solids.push(s);return{m,s}};
+const C=0x8a7a72,X=-10;
+wall(X,0,-44.7,6,2.6,.3,C);wall(X-2.85,0,-42.5,.3,2.6,4.7,C);wall(X+2.85,0,-42.5,.3,2.6,4.7,C);
+for(const k of[-1,1])wall(X+k*1.85,0,-40.3,2.3,2.6,.3,C);
+wall(X,2.6,-42.5,6.2,.2,5,0x5b4652);
+const door=wall(X,0,-40.3,1.4,2.6,.24,0x5c3a2a);door.s.open=false;
+const lock=new T.Sprite(glow);lock.position.set(X,1.4,-40.05);lock.scale.set(.6,.6,1);room.add(lock);
+acts.push({x:X,z:-39.9,y:0,r:2,label:()=>door.s.open?'Secret room':'Locked door',go(){if(!door.s.open)say('Haru','Darwaza band hai. Shayad saare Memory Shards chahiye… ('+have().length+'/12)')}});
+// khaas cheez: sunehra crystal
+const prize=new T.Mesh(geoS,new T.MeshBasicMaterial({color:0xffd75e}));prize.scale.set(2,3,2);prize.position.set(X,1.35,-43.4);room.add(prize);
+wall(X,0,-43.4,.8,.7,.8,0x3a3348);
+const found=()=>say('You found the secret!','Sunehra Memory Crystal. Iske neeche likha hai: “Jise sab bhool gaye, use tumne yaad rakha.”');
+acts.push({x:X,z:-43.4,y:0,r:2,label:()=>'Touch crystal',go(){if(door.s.open){beep(1046,1,.15);found()}}});
+
+// ----- chhoone layak cheezein -----
+let boost=0,note=0;
+acts.push({x:19.25,z:-13.7,y:0,r:2,label:()=>'Buy drink',go(){boost=20;window.speedBoost=1.4;beep(220,.12,.15,'square');beep(660,.2,.1,'sine',.15);show('Cold drink! 20 second ke liye speed badh gayi.')}});
+const NEWS=['Aaj library shaam 5 baje tak khuli hai.','Basketball practice gym ke paas hogi.','Cafeteria ka special: curry bread!','Kho gayi chaabi? Staff room me poochho.','Rooftop garden ko paani dena na bhoolo.','Music room me piano bajane se pehle haath dho lo.','Shaam ke baad purane ghar ke paas mat jaana.'];
+acts.push({x:2.4,z:-13.85,y:0,r:1.8,label:()=>'Read notice',go(){const d=new Date();say('Notice Board',NEWS[Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5)%NEWS.length])}});
+const NOTES=[261.6,293.7,329.6,349.2,392,440,493.9,523.3];
+acts.push({x:16.5,z:-29.4,y:F,r:2,label:()=>'Play piano',go(){beep(NOTES[note++%8],.9,.18,'triangle')}});
+
+let last=performance.now(),inside=false,shown=-1,top=0;
+const tick=now=>{
+ requestAnimationFrame(tick);
+ const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
+ const got=have();
+ for(const q of shards){const here=!got.includes(q.i);q.act.y=here?q.y:-999;
+  q.m.visible=here&&Math.hypot(q.m.position.x-px,q.m.position.z-pz)<40;
+  if(q.m.visible){q.m.position.y=q.y+1+Math.sin(now*.002+q.i)*.15;q.m.children[0].rotation.y+=dt*1.8}}
+ if(got.length!==shown){shown=got.length;count.textContent='Shards: '+shown+'/12';door.s.open=shown>=12;door.m.visible=lock.visible=!door.s.open}
+ if((top-=dt)<0){top=1;const o=$('obj');count.style.top=o.offsetTop+o.offsetHeight+6+'px'}
+ prize.rotation.y+=dt;
+ const inRoom=py<2&&Math.abs(px-X)<2.6&&pz<-40.6&&pz>-44.6;
+ if(inRoom&&!inside&&door.s.open&&!S.secret&&!busy){S.secret=1;save();found()}
+ inside=inRoom;
+ if(spark>0){spark-=dt;sparkle.visible=spark>0;const k=1+(.6-spark)*6;sparkle.scale.set(k,k,1)}
+ if(boost>0&&(boost-=dt)<=0)window.speedBoost=1;
+};
+requestAnimationFrame(tick);
+camBoxes=null;
 })();
 </script>
 <script>
