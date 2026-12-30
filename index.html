@@ -56,7 +56,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
 const scene=new T.Scene(),sky=scene.background=new T.Color(0x9fd4ff);scene.fog=new T.Fog(0x9fd4ff,45,110);
-const PRMAX=1;let PR=1,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const PRMAX=1;let PR=1,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 ren.outputColorSpace=T.SRGBColorSpace;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const sun=new T.DirectionalLight(0xffedcf,1.22),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.92);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
@@ -85,7 +85,7 @@ const l=5+3*n;bones[l].rotation.x=TH;bones[l+1].rotation.x=KN;bones[l+2].rotatio
 model.position.set(0,0,0);model.rotation.set(0,0,0)}
 pose(0,0,0);{const sh=blob();sh.scale.setScalar(.95);hero.add(sh)}
 function mesh(g,c,sx,sy,sz,x,y,z,p=scene){const m=new T.Mesh(g,toon(c));m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.castShadow=false;m.receiveShadow=true;p.add(m);return m}
-const solids=[],acts=[];
+const solids=[],acts=[];let shadowDirty=true,shadowClock=0,shadowX=0,shadowZ=0;function markShadowDirty(){shadowDirty=true}
 // solid box from x,z centre; y is its base
 const boxBuckets={};let boxBucketCount=0;
 function box(x,z,wx,wz,h,c,y=0,hit=true,keepMesh=false){const solid=hit?{x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:y,y1:y+h}:null;if(solid)solids.push(solid);if(keepMesh){const m=mesh(BG,c,wx,h,wz,x,y+h/2,z);if(solid)m.s=solid;return m}const floor=Math.max(0,Math.floor((y+h/2)/FH)),key=floor+'|'+c;(boxBuckets[key]||(boxBuckets[key]=[])).push([x,y+h/2,z,wx,h,wz]);return null}
@@ -101,7 +101,7 @@ let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];
 // reused boxes are drawn as instances
 function d(x,z,wx,wz,h,c,y=0,hit=true){y+=LV*FH;(bk[LV+'|'+c]||(bk[LV+'|'+c]=[])).push([x,y+h/2,z,wx,h,wz]);if(hit)solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:y,y1:y+h,lv:LV})}
 const W=0xfbf5e6,SKYC=0xdff4fe,LAMP=0xfffffe,DK=0x3a3348,WD=0xb98255,GL=0x9fd8ff,WH=0xf6f6f2,GR=0x8b90a0;
-function slide(x,z,name){const y=LV*FH,m=mesh(BG,0x9c6b4a,2.4,2.4,.2,x,y+1.2,z,G[LV]);(window.allSlideDoors||(window.allSlideDoors=[])).push(m);if(name.startsWith('Classroom'))(window.classSlides||(window.classSlides=[])).push(m);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.017,.1,1.4);h.position.set(-.38,-.06,0);m.add(h)}solids.push(m.s={x1:x-1.2,x2:x+1.2,z1:z-.12,z2:z+.12,y0:y,y1:y+2.4,lv:LV});acts.push({x,z,y,label:()=>m.s.open?'Close door':'Open '+name,go(){m.s.open=!m.s.open;m.position.x=x+(m.s.open?2.3:0);beep(180,.15,.1)}})}
+function slide(x,z,name){const y=LV*FH,m=mesh(BG,0x9c6b4a,2.4,2.4,.2,x,y+1.2,z,G[LV]);(window.allSlideDoors||(window.allSlideDoors=[])).push(m);if(name.startsWith('Classroom'))(window.classSlides||(window.classSlides=[])).push(m);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.017,.1,1.4);h.position.set(-.38,-.06,0);m.add(h)}solids.push(m.s={x1:x-1.2,x2:x+1.2,z1:z-.12,z2:z+.12,y0:y,y1:y+2.4,lv:LV});acts.push({x,z,y,label:()=>m.s.open?'Close door':'Open '+name,go(){m.s.open=!m.s.open;markShadowDirty();m.position.x=x+(m.s.open?2.3:0);beep(180,.15,.1)}})}
 // corridor wall with sliding door and windows, from a to b
 function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,W);d(m,z,w,.1,2.2,GL,1);d(m,z,w,.3,1.8,W,3.2);for(let x=l;x<=r;x+=2.2)d(x,z,.12,.34,2.2,DK,1,false)}d(dx,z,2.4,.3,2.6,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
 function lights(){}
@@ -186,7 +186,7 @@ LV=0;
 d(32,-27.25,3.2,.18,2.6,0x9c6b4a,.05,false);
 const gymDoor=mesh(BG,0x9c6b4a,3.2,2.6,.18,32,1.35,-27.25,G[0]);
 solids.push(gymDoor.s={x1:30.4,x2:33.6,z1:-27.36,z2:-27.14,y0:0,y1:2.7,lv:0});(window.allSlideDoors||(window.allSlideDoors=[])).push(gymDoor);
-acts.push({x:32,z:-27.25,y:0,label:()=>gymDoor.s.open?'Close Gym':'Open Gym',go(){gymDoor.s.open=!gymDoor.s.open;gymDoor.position.x=32+(gymDoor.s.open?3.1:0)}});
+acts.push({x:32,z:-27.25,y:0,label:()=>gymDoor.s.open?'Close Gym':'Open Gym',go(){gymDoor.s.open=!gymDoor.s.open;markShadowDirty();gymDoor.position.x=32+(gymDoor.s.open?3.1:0)}});
 d(26,-37.1,2.4,.15,1.5,WH,2.5,false);
 d(26,-37.2,.12,.12,3.1,DK,.05,false);
 d(26,-37.2,1.1,.12,.12,DK,3.2,false);
@@ -251,7 +251,7 @@ for(let i=solids.length;i--;){const s=solids[i];if(s.lv||!onWall((s.z1+s.z2)/2,s
 const parts=[];if(A-s.x1>.01)parts.push({...s,x2:A});if(s.x2-B>.01)parts.push({...s,x1:B});solids.splice(i,1,...parts)}
 const dm=mesh(BG,0x9c6b4a,1.3,2.4,.2,-19.15,1.2,-22,G[0]);d(-19.15,-22,1.3,.3,2.6,W,2.4);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.035,.1,1.4);h.position.set(.36,-.06,0);dm.add(h)}solids.push(dm.s={x1:A,x2:B,z1:-22.12,z2:-21.88,y0:0,y1:2.4,lv:0});
 window.classDoor=dm;
-acts.push({x:-19.15,z:-22,y:0,label:()=>dm.s.open?'Close door':'Open front door',go(){dm.s.open=!dm.s.open;dm.position.x=-19.15+(dm.s.open?1.32:0);beep(180,.15,.1)}});
+acts.push({x:-19.15,z:-22,y:0,label:()=>dm.s.open?'Close door':'Open front door',go(){dm.s.open=!dm.s.open;markShadowDirty();dm.position.x=-19.15+(dm.s.open?1.32:0);beep(180,.15,.1)}});
 let n=11;const R=()=>(n=n*16807%2147483647)/2147483647,COL=[0xd1434f,0x3b6fd1,0x4f9a62,0xd9a441,0x8a5ac2];
 // 16 desks: 3 pairs of columns, rows of 6, 6 and 4, all facing the blackboard (-x)
 const Z=[-20.35,-19.45,-17.45,-16.55,-14.55,-13.65],X=[-18.4,-15.6,-12.8];
@@ -501,9 +501,9 @@ d(0,-30,4.8,3.2,.12,0x555467,.05,false);
 d(0,-30,4.3,2.7,.08,0x9fd8ff,.18,false);
 for(const x of[-2.1,2.1])d(x,-30,.12,2.8,.25,0x5b5266,.2,false);
 LV=0;
-// build the instances
-const obj=new T.Object3D(),glass=new T.MeshBasicMaterial({color:GL,transparent:true,opacity:.35,depthWrite:false});
-for(const k in bk){const[l,c]=k.split('|').map(Number),m=new T.InstancedMesh(BG,c==GL?glass:(c==SKYC||c==LAMP)?new T.MeshBasicMaterial({color:c}):toon(c),bk[k].length);bk[k].forEach((q,i)=>{obj.position.set(q[0],q[1],q[2]);obj.scale.set(q[3],q[4],q[5]);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)});m.castShadow=false;m.receiveShadow=true;m.computeBoundingSphere();m.frustumCulled=true;G[l].add(m)}
+// Build architectural instances in 8m area cells for useful frustum culling.
+const obj=new T.Object3D(),glass=new T.MeshBasicMaterial({color:GL,transparent:true,opacity:.35,depthWrite:false});let architecturalBucketCount=0;
+for(const k in bk){const[l,c]=k.split('|').map(Number),cells={};for(const q of bk[k]){const gx=Math.floor(q[0]/8),gz=Math.floor(q[2]/8),key=gx+'|'+gz;(cells[key]||(cells[key]=[])).push(q)}for(const cellKey in cells){const items=cells[cellKey],m=new T.InstancedMesh(BG,c==GL?glass:(c==SKYC||c==LAMP)?new T.MeshBasicMaterial({color:c}):toon(c),items.length);items.forEach((q,i)=>{obj.position.set(q[0],q[1],q[2]);obj.scale.set(q[3],q[4],q[5]);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)});m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=true;m.computeBoundingSphere();m.frustumCulled=true;G[l].add(m);architecturalBucketCount++}}
 
 
 // --- Sakura entrance courtyard and four-floor Kurohama High façade ---
@@ -1024,7 +1024,7 @@ const atlas=new T.CanvasTexture(cv),mat=new T.MeshBasicMaterial({map:atlas,alpha
 for(const[a,b]of[[-1,1],[1,1],[-1,-1],[1,-1]]){V.push(x+a*w/2*cs,y+b*h/2,z-a*w/2*sn);U.push((i%4*256+(a<0?0:256))/1024,1-(top+(b>0?0:sh))/1024)}I.push(n,n+2,n+1,n+2,n+3,n+1)}));
 const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(V,3));q.setAttribute('uv',new T.Float32BufferAttribute(U,2));q.setIndex(I);G[0].add(new T.Mesh(q,mat))}
 // instanced boxes and cylinders (5 draw calls in total with the atlas)
-const o=new T.Object3D(),col=new T.Color(),inst=(geo,m,a)=>{const im=new T.InstancedMesh(geo,m,a.length);a.forEach(([x,y,z,w,h,d,c],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,col.set(c))});im.frustumCulled=false;G[0].add(im)};
+const o=new T.Object3D(),col=new T.Color(),inst=(geo,m,a)=>{const cells={};for(const q of a){const x=q[0],z=q[2],key=Math.floor(x/8)+'|'+Math.floor(z/8);(cells[key]||(cells[key]=[])).push(q)}for(const key in cells){const items=cells[key],im=new T.InstancedMesh(geo,m,items.length);items.forEach(([x,y,z,w,h,d,c],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(c!==undefined)im.setColorAt(i,col.set(c))});im.instanceMatrix.needsUpdate=true;im.computeBoundingSphere();im.frustumCulled=true;im.castShadow=false;im.receiveShadow=true;G[0].add(im)}};
 inst(BG,new T.MeshToonMaterial({color:0xffffff}),box3[0]);inst(BG,new T.MeshBasicMaterial({color:0xffffff}),box3[1]);inst(BG,new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.3,depthWrite:false}),box3[2]);
 inst(new T.CylinderGeometry(.5,.5,1,10),new T.MeshToonMaterial({color:0xffffff}),cyls);
 // sliding doors
@@ -1033,7 +1033,7 @@ for(const[z,name]of[[-21,'Cafeteria'],[-30,'Art Room']]){const m=new T.Mesh(BG,d
 const h=new T.Mesh(BG,hmat);h.scale.set(1.4,.1,.02);h.position.set(0,-.05,-.38);m.add(h);
 solids.push(m.s={x1:11.8,x2:12.12,z1:z-1.2,z2:z+1.2,y0:0,y1:2.4,lv:0,axis:'x'});
 (window.allSlideDoors||(window.allSlideDoors=[])).push(m);
-acts.push({x:12,z,y:0,label:()=>m.s.open?'Close '+name:'Open '+name,go(){m.s.open=!m.s.open;m.position.z=z+(m.s.open?2.3:0);beep(180,.15,.1)}})}
+acts.push({x:12,z,y:0,label:()=>m.s.open?'Close '+name:'Open '+name,go(){m.s.open=!m.s.open;markShadowDirty();m.position.z=z+(m.s.open?2.3:0);beep(180,.15,.1)}})}
 }
 // cinematic
 let cine=0;const shade=new T.Group(),dark=new T.MeshBasicMaterial({color:0x05010a,transparent:true,opacity:0});
@@ -1132,9 +1132,10 @@ function setHaruAction(n){if(n===haruAction)return;haruAction=n;phase=0}
 function stair(cx,base){if(Math.abs(px-cx)>2.75||pz>-28.45||pz<-36.55)return null;return base+FH*Math.max(0,Math.min(1,(-pz-28.75)/7.5))}
 function floorAt(){let f=0;for(const s of solids)if(!s.open&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.65)f=Math.max(f,s.y1);const a=stair(-3.75,0),b=stair(3.75,FH);if(a!==null&&Math.abs(py-a)<1.25)f=Math.max(f,a);if(b!==null&&Math.abs(py-b)<1.25)f=Math.max(f,b);return f}
 let sceneStatsTimer=0,sceneStatsLogged=false;
+function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
 function logSceneBuilderStats(){const rows={};let total=0,visible=0,instances=0;scene.traverse(o=>{if(!o.isMesh)return;total++;let shown=true,a=o;while(a){shown=shown&&a.visible;a=a.parent}if(shown)visible++;if(o.isInstancedMesh)instances++;a=o;while(a.parent&&a.parent!==scene)a=a.parent;const key=a.name||a.type||'Scene Root';(rows[key]||(rows[key]={meshes:0,visible:0,instances:0})).meshes++;if(shown)rows[key].visible++;if(o.isInstancedMesh)rows[key].instances++});console.log('[Kurohama] Scene meshes:',total,'visible:',visible,'instanced meshes:',instances,'box buckets:',boxBucketCount);console.table(rows)}
 function loop(t){raf=requestAnimationFrame(loop);const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt;if(renderMode==='Smooth'){accumulator+=Math.min(el/1000,.1);if(accumulator+1e-6<FIXED_STEP)return;accumulator-=FIXED_STEP;if(accumulator>FIXED_STEP*2)accumulator=0;dt=FIXED_STEP}else{accumulator=0;dt=smoothedDt}
-fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+ren.info.render.calls+' calls · '+renderMode;}
+fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+ren.info.render.calls+' calls · '+Math.round(ren.info.render.triangles/1000)+'k tri · '+renderMode;}
 let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(x,z);if(m>1){x/=m;z/=m;m=1}if(busy)m=0;
 const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
@@ -1172,6 +1173,7 @@ camD=got<camD?got:Math.min(got,camD+(got-camD)*(1-Math.exp(-4*dt)));const q=Math
 cam.position.set(px+ox2*q,hy+oy2*q,pz+oz2*q);hero.visible=camD>.7;
 if(camD<1)cam.lookAt(cam.position.x-ox2,cam.position.y-oy2,cam.position.z-oz2);else cam.lookAt(fx,fy+1.4,fz)}
 cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=Math.round(px/u)*u,sz=Math.round(pz/u)*u;sun.position.set(sx-10,py+22,sz+12);sun.target.position.set(sx,py,sz)}
+shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}if(shadowDirty){ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
 cullFloors();
 if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);sceneStatsTimer+=dt;if(!sceneStatsLogged&&sceneStatsTimer>2.5){sceneStatsLogged=true;logSceneBuilderStats()}if((tick+=dt)>3){tick=0;save()}ren.render(scene,cam)}
 let fpsOn=false;const fpsEl=document.createElement('button');fpsEl.textContent='FPS';fpsEl.style.cssText='position:absolute;right:8px;top:178px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'… FPS':'FPS'};w.appendChild(fpsEl);const modeEl=document.createElement('button');modeEl.textContent='Smooth';modeEl.style.cssText='position:absolute;right:8px;top:212px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';modeEl.onclick=()=>{renderMode=renderMode==='Smooth'?'High':'Smooth';modeEl.textContent=renderMode;accumulator=0;last=performance.now()};w.appendChild(modeEl);
@@ -1195,7 +1197,7 @@ addEventListener('pagehide',()=>{if(!cine)save()});
 $('rst').onclick=()=>{if(busy)return;say('','Restart Chapter 1 and erase saved progress?',[['Restart',()=>{S={stage:0,seen:[],met:[],hearts:{},pos:[0,0,11.8],v:4};px=0;py=0;pz=11.8;sky.set(0x9fd4ff);scene.fog.color.set(0x9fd4ff);sun.color.set(0xfff0d8);hemi.intensity=.65}],['Cancel',()=>{}]])};
 onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key=='e')act()};onkeyup=e=>keys[e.key.toLowerCase()]=false;oncontextmenu=e=>e.preventDefault();
 if(!S.stage)say('','Kurohama: The Hollow Curse. Chapter 1. Your first day, Haru. Two-thumb controls: left thumb moves with the joystick; right thumb swipes to turn the camera and taps the action, jump and sprint buttons.');
-let totalMeshes=0,instancedMeshes=0;scene.traverse(o=>{if(o.isMesh){totalMeshes++;if(o.isInstancedMesh)instancedMeshes++}});console.log('Kurohama build: '+totalMeshes+' meshes, '+instancedMeshes+' instanced buckets ('+boxBucketCount+' box buckets, '+Object.keys(bk).filter(k=>bk[k].length).length+' architectural buckets)');
+tuneShadowCasters();let totalMeshes=0,instancedMeshes=0;scene.traverse(o=>{if(o.isMesh){totalMeshes++;if(o.isInstancedMesh)instancedMeshes++}});console.log('Kurohama build: '+totalMeshes+' meshes, '+instancedMeshes+' instanced buckets ('+boxBucketCount+' box buckets, '+architecturalBucketCount+' spatial architectural buckets)');
 requestAnimationFrame(loop);
 </script>
 <script type="text/x-game">( function () {
@@ -4987,7 +4989,7 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
    for(let i=0;i<m.count;i++){m.getMatrixAt(i,mat);mat.decompose(p,q,sc);
     if(p.y<4.5&&sc.x<3.4&&OLD.some(([x,z])=>Math.abs(Math.abs(p.x)-x)<.005&&Math.abs(p.z-z)<.005)){m.setMatrixAt(i,zero);m.instanceMatrix.needsUpdate=true}}});
   front.userData.dyn=1;G[0].add(front);solids.push(gate);
-  acts.push({x:0,z:GZ,y:0,label:()=>gate.open?'Close gate':'Open gate',go(){gate.open=!gate.open;beep(120,.25,.12)}});
+  acts.push({x:0,z:GZ,y:0,label:()=>gate.open?'Close gate':'Open gate',go(){gate.open=!gate.open;markShadowDirty();beep(120,.25,.12)}});
   camBoxes=null;
 
   let last=performance.now();
