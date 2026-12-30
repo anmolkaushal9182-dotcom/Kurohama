@@ -86,13 +86,13 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
 const scene=new T.Scene(),sky=scene.background=new T.Color(0x7fc9ff);scene.fog=new T.Fog(0x7fc9ff,70,110);
-const PRMAX=.85;let PR=.85,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=false;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
+const PRMAX=1,PRMIN=.85;let lowSec=0,warm=0,PR=1,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
 ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.NoToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const names=[];let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
 function sign(t,x,y,z,par=scene){const g=new T.Group();g.position.set(x,y,z);par.add(g);label(t,g,0,false)}
 
-const sun=new T.DirectionalLight(0xffd6a4,1.32),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.55);sun.castShadow=false;sun.shadow.mapSize.set(256,256);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
+const sun=new T.DirectionalLight(0xffd6a4,1.32),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.55);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,far:80});scene.add(sun,sun.target,hemi);
 const M={},toon=c=>M[c]||(M[c]=new T.MeshToonMaterial({color:c})),BG=new T.BoxGeometry(1,1,1),SG=new T.SphereGeometry(1,10,8);
 const hero=new T.Group();scene.add(hero);
 const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;
@@ -143,7 +143,7 @@ function classroom(x1,z1){hid(x1+.3,z1,.15,6,1.6,1);put('blackboard',x1+.25,z1,1
 function shelf(x,z,w){d(x,z,w,.7,2.6,WD);for(let k=0;k<3;k++)for(let i=0;i<w*2;i++)d(x-w/2+.25+i/2,z,.3,.76,.55,[0xb33f4f,0x3f6fb3,0x4f9a62,0xd9a441][(i+k)%4],.25+k*.8,false)}
 for(LV=0;LV<2;LV++){
  for(let x=-19.5;x<20;x++)for(const[z,l]of[[-17,10],[-25,6],[-33,10]]){if(LV&&z==-33&&x>-6.5&&x<-1)continue;d(x,z,1,l,LV?.25:.04,(z===-17&&x<-7.5)?(x&1?0xb69b7a:0xc4ad8e):(x&1?0xc99b6e:0xb78355),LV?-.25:0,!!LV)}
- if(LV){d(-3.75,-37.25,5.5,1.5,.25,0xbd8a66,-.25);for(const x of[-6.5,-1])d(x,-32.5,.15,8,1,DK);d(-3.75,-28.5,5.5,.15,1,DK)}
+ if(LV){d(-3.75,-37.25,5.5,1.5,.25,0xbd8a66,-.25);for(const x of[-6.5,-1])d(x,-32.5,.15,8,1.1,DK);d(-3.75,-28.5,5.5,.15,1.1,DK)}
  // outer walls and windows
  d(0,-38,40.4,.4,5,W);for(const k of[-1,1]){d(k*20,-30,.4,16,5,W);d(k*24,-17,.4,10.4,5,W);d(k*22.1,-12,4.2,.4,5,W);for(let x=20;x<24;x++)d(k*(x+.5),-17,1,10,LV?.25:.04,0xbd8a66,LV?-.25:0,!!LV);d(k*21.9,-11.76,2.4,.08,2.2,DK,1,false);d(k*21.9,-11.71,2.1,.08,2,SKYC,1.1,false);if(LV)d(k*22,-17,4.4,10.4,.25,0xa9a6b8,5,false)}
  if(LV)d(0,-12,40.4,.4,5,W);else for(const k of[-1,1])d(k*11.1,-12,18.2,.4,5,W);
@@ -257,11 +257,6 @@ function buildSwitchback(cx,base,level){
  }
  // Flat landing joins the two flights; top/bottom thresholds are level with corridor floors.
  d(cx,-32.5,4.6,.58,.12,0xd8d1df,15*STAIR.rise,false);
- // Railings on each open outer side, 0.9m high.
- for(const [x,z] of [[cx-2.35,-34.6],[cx+2.35,-34.6]]){
-  d(x,z,.09,4.25,.9,DK,15*STAIR.rise,false);
-  for(let j=0;j<9;j++)d(x,z-2.0+j*.5,.07,.07,.9,0x8c8795,15*STAIR.rise,false);
- }
  // Continuous invisible side and end collision, preventing any route outside the building.
  solids.push({x1:cx-2.48,x2:cx-2.35,z1:-37.0,z2:-27.95,y0:base,y1:base+FH+1.5,lv:level});
  solids.push({x1:cx+2.35,x2:cx+2.48,z1:-37.0,z2:-27.95,y0:base,y1:base+FH+1.5,lv:level});
@@ -418,9 +413,6 @@ for(const z of[-17.2,-19.9]){
 // far end: window frames
 for(const x of[-.8,1,2.8,4.6,6.4])d(x,-37.72,.1,.08,2.2,WH,1,false);
 for(const y of[.96,2.45,3.2])d(2.8,-37.72,7.3,.1,.09,WH,y,false);
-// left stairs: handrail and posts
-for(const[sx,fl]of[[-1.15,0],[1.15,1]]){LV=fl;for(let i=0;i<16;i+=2)d(sx,-28.75-i*.5,.08,.08,.95,GR,FH/16*(i+1),false);
-const rail=new T.Mesh(BG,toon(0xc9833f));rail.scale.set(.12,.1,Math.hypot(7.5,FH));rail.position.set(sx,fl*FH+3.74,-32.5);rail.rotation.x=Math.atan(FH/7.5);G[fl].add(rail)}
 LV=0;
 // shiny light wooden floor at y=0 (old raised tiles under it removed)
 for(const k in bk)if(k.startsWith('0|'))bk[k]=bk[k].filter(([x,y,z,w,h])=>!(Math.abs(y+h/2-.04)<.001&&z<-12.2&&z>-37.8&&Math.abs(x)<6.84&&(z>-28.4||x>-1)));
@@ -552,6 +544,22 @@ for(const x of[-2.1,2.1])d(x,-30,.12,2.8,.25,0x5b5266,.2,false);
 LV=0;
 // Build architectural instances in 8m area cells for useful frustum culling.
 const obj=new T.Object3D(),glass=new T.MeshBasicMaterial({color:GL,transparent:true,opacity:.35,depthWrite:false});let architecturalBucketCount=0;
+// --- stairwell enclosure ---
+const STAIRS=[{cx:-3.75,i:1,l:0},{cx:3.75,i:-1,l:1}];
+for(const{cx,i,l}of STAIRS){LV=l;
+ for(const k of[-1,1])d(cx+k*2.5,-32.4,.12,8.8,4.2,W);
+ d(cx,-28,5.12,.12,4.2,W);}
+LV=2;d(3.75,-37.25,5.5,1.5,.25,0xbd8a66,-.25);
+d(6.45,-33,.2,10,3.2,W);d(1.05,-32.4,.2,8.8,3.2,W);d(1.05,-37.4,.2,1.2,.8,W,2.4,false);d(3.75,-28,5.6,.2,3.2,W);d(3.75,-38,5.6,.2,3.2,W);LV=0;
+// --- wall two-tone, skirting, trim and fake AO (one instanced mesh each per floor) ---
+const aoTex=(()=>{const c=document.createElement('canvas');c.width=4;c.height=32;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,32);q.addColorStop(0,'rgba(20,10,35,.55)');q.addColorStop(1,'rgba(20,10,35,0)');g.fillStyle=q;g.fillRect(0,0,4,32);return new T.CanvasTexture(c)})();
+const aoMat=new T.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),aoGeo=new T.PlaneGeometry(1,1).rotateX(-PI/2);
+function inst(geo,mat,list,par){const m=new T.InstancedMesh(geo,mat,list.length),o=new T.Object3D(),c=new T.Color();list.forEach(([x,y,z,sx,sy,sz,col,ry=0],n)=>{o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(0,ry,0);o.updateMatrix();m.setMatrixAt(n,o.matrix);if(col!==undefined)m.setColorAt(n,c.setHex(col))});m.frustumCulled=false;m.userData.noCast=1;par.add(m);return m}
+for(const l of[0,1]){const bands=[],ao=[];for(const[x,y,z,w,h,dp]of bk[l+'|'+W]||[]){if(h<4)continue;const b=y-h/2;
+ bands.push([x,b+.55,z,w+.02,1.1,dp+.02,0xb9785f],[x,b+.07,z,w+.06,.14,dp+.06,0x4a3040],[x,b+1.13,z,w+.06,.07,dp+.06,0xfff0d2]);
+ const alongX=w>dp,len=alongX?w:dp,t=(alongX?dp:w)/2+.22;for(const k of[-1,1])ao.push([x+(alongX?0:k*t),b+.047,z+(alongX?k*t:0),len,1,.44,undefined,alongX?(k>0?0:PI):k*PI/2])}
+ if(!l)for(const x of[-4.925,-2.575])ao.push([x,.05,-34.6,2.25,1,4.2,undefined,0]);
+ if(bands.length){inst(BG,new T.MeshToonMaterial({color:0xffffff}),bands,G[l]);inst(aoGeo,aoMat,ao,G[l])}}
 for(const k in bk){const[l,c]=k.split('|').map(Number),cells={};for(const q of bk[k]){const gx=Math.floor(q[0]/8),gz=Math.floor(q[2]/8),key=gx+'|'+gz;(cells[key]||(cells[key]=[])).push(q)}for(const cellKey in cells){const items=cells[cellKey],m=new T.InstancedMesh(BG,c==GL?glass:(c==SKYC||c==LAMP)?new T.MeshBasicMaterial({color:c}):toon(c),items.length);items.forEach((q,i)=>{obj.position.set(q[0],q[1],q[2]);obj.scale.set(q[3],q[4],q[5]);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)});m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;G[l].add(m);architecturalBucketCount++}}
 
 
@@ -812,7 +820,7 @@ const beam=box(-36,28,9,.4,.3,0x2e2735,3.6,false,true);beam.rotation.z=.12;sign(
 flushBoxBuckets();
 // people
 const people=[];
-function blob(){const m=new T.Mesh(blob.g||(blob.g=new T.CircleGeometry(.5,16)),blob.m||(blob.m=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.18,depthWrite:false})));m.rotation.x=-PI/2;m.position.y=.06;return m}
+function blob(){const m=new T.Mesh(blob.g||(blob.g=new T.CircleGeometry(.5,16)),blob.m||(blob.m=new T.MeshBasicMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,4,32,32,32);q.addColorStop(0,'#000');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,64,64);return new T.CanvasTexture(c)})(),transparent:true,opacity:.45,depthWrite:false})));m.rotation.x=-PI/2;m.position.y=.06;return m}
 function person(x,z,hair,top,name,mode='idle',y=0){const g=new T.Group();scene.add(g);g.position.set(x,y,z);const b=new T.Group();const tall=name=='Ms. Sato'?1.7:[1.65,1.72,1.78,1.68,1.75][people.length%5];b.scale.setScalar(tall/2.4);g.add(b);const sh=blob();sh.position.y=.08;b.add(sh);const legs=[-.17,.17].map(s=>mesh(BG,0x2b2c44,.22,.8,.24,s,.4,0,b));mesh(BG,top,.65,.75,.38,0,1.17,0,b);const arms=[-.43,.43].map(s=>mesh(BG,top,.18,.7,.22,s,1.17,0,b));mesh(SG,0xffd9bd,.36,.38,.36,0,1.9,0,b);mesh(SG,hair,.42,.3,.42,0,2.1,-.07,b);for(const s of[-.13,.13])mesh(SG,0x30204a,.05,.08,.03,s,1.9,.345,b);if(name)label(name,g,tall+.25);g.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.castShadow=true});const p={g,legs,arms,mode,x,z,name,t:Math.random()*9};people.push(p);return p}
 const friends={};
 const FR={Aoi:['#',-10,-20.6,0x2b4a8c,0,"Oh, you're the transfer student? I'm Aoi, class rep. Don't get lost!",'Show me around sometime?',"Sure. Start with the roof. Best view in Kurohama."],
@@ -1142,6 +1150,7 @@ function cullFloors(){
  G[0].visible=ins&&py<FH-.6;
  G[1].visible=ins&&py>=FH-.6&&py<2*FH-.6;
  G[2].visible=ins&&py>=2*FH-.6;
+ if(st){if(px<0){G[0].visible=py<FH+1.5;G[1].visible=true}else if(py>FH-.6){G[1].visible=true;G[2].visible=true}}
  if(campusFacade)campusFacade.visible=true;
  if(ceilingGroup)ceilingGroup.visible=ins;
  if(campusOutdoor){
@@ -1198,7 +1207,7 @@ let sceneStatsTimer=0,sceneStatsLogged=false;
 function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
 function logSceneBuilderStats(){const rows={};let total=0,visible=0,instances=0;scene.traverse(o=>{if(!o.isMesh)return;total++;let shown=true,a=o;while(a){shown=shown&&a.visible;a=a.parent}if(shown)visible++;if(o.isInstancedMesh)instances++;a=o;while(a.parent&&a.parent!==scene)a=a.parent;const key=a.name||a.type||'Scene Root';(rows[key]||(rows[key]={meshes:0,visible:0,instances:0})).meshes++;if(shown)rows[key].visible++;if(o.isInstancedMesh)rows[key].instances++});console.log('[Kurohama] Scene meshes:',total,'visible:',visible,'instanced meshes:',instances,'box buckets:',boxBucketCount);console.table(rows)}
 function loop(t){raf=requestAnimationFrame(loop);const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt;if(renderMode==='Smooth'){accumulator+=Math.min(el/1000,.1);if(accumulator+1e-6<FIXED_STEP)return;accumulator-=FIXED_STEP;if(accumulator>FIXED_STEP*2)accumulator=0;dt=FIXED_STEP}else{accumulator=0;dt=smoothedDt}
-fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+ren.info.render.calls+' calls · '+Math.round(ren.info.render.triangles/1000)+'k tri · '+renderMode;}
+fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;if(!document.hidden&&fpsElapsed<1500&&++warm>5){lowSec=fps<35?lowSec+1:0;if(lowSec>=2&&PR>PRMIN){PR=Math.max(PRMIN,Math.round((PR-.05)*100)/100);ren.setPixelRatio(PR);size();lowSec=0}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+ren.info.render.calls+' calls · '+Math.round(ren.info.render.triangles/1000)+'k tri · '+renderMode;}
 let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(x,z);if(m>1){x/=m;z/=m;m=1}if(busy)m=0;
 const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
@@ -1229,14 +1238,14 @@ $('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textConten
 
 if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}const k=1-Math.exp(-12*dt);if(Math.hypot(px-fx,py-fy,pz-fz)>3){fx=px;fy=py;fz=pz}fx+=(px-fx)*k;fy+=(py-fy)*k;fz+=(pz-fz)*k;
 const hy=py+1.4,flat=4.5*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+4.5*Math.sin(pitch),cz=fz+c*flat;
-const hole=cz<-28&&cz>-36.5&&((cx>-6.5&&cx<-1&&py<FH-.4)||(cx>1&&cx<6.5&&py>FH-.1&&py<2*FH-.4));capY+=((!inside||py>2*FH-.4?30:hole?py+3.8:py<FH-.4?(Math.abs(px)<3&&pz>-22?4.7:3.95):FH+3.95)-capY)*Math.min(1,dt*9);cy=Math.min(cy,capY);
+const hole=cz<-28&&cz>-36.5&&((cx>-6.5&&cx<-1&&py<FH-.4)||(cx>1&&cx<6.5&&py>FH-.1&&py<2*FH-.4));capY+=((!inside||py>2*FH-.4?30:hole?py+3.8:py<FH-.4?(Math.abs(px)<3&&pz>-22?4.7:3.95):FH+3.95)-capY)*Math.min(1,dt*9);cy=Math.min(cy,capY);if(py>2*FH-.4&&px>1&&px<6.5&&pz<-28)cy=Math.min(cy,2*FH+2.9);
 const hall=Math.abs(px)<HALL.x&&pz<HALL.z2&&pz>HALL.z1&&py<3;if(hall&&cz<HALL.z2)cx=Math.max(-2.7,Math.min(2.7,cx));
 const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.48,len*t1-.48):len;
 camD=got<camD?got:Math.min(got,camD+(got-camD)*(1-Math.exp(-4*dt)));const q=Math.min(1,camD/len),ox2=cx-px,oy2=cy-hy,oz2=cz-pz;
 cam.position.set(px+ox2*q,hy+oy2*q,pz+oz2*q);hero.visible=camD>.7;
 if(camD<1)cam.lookAt(cam.position.x-ox2,cam.position.y-oy2,cam.position.z-oz2);else cam.lookAt(fx,fy+1.4,fz)}
 cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=Math.round(px/u)*u,sz=Math.round(pz/u)*u;sun.position.set(sx-10,py+22,sz+12);sun.target.position.set(sx,py,sz)}
-shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}if(shadowDirty){ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
+shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}paintSky();if(shadowDirty){nearShadows();ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
 cullFloors();
 if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);sceneStatsTimer+=dt;if(!sceneStatsLogged&&sceneStatsTimer>2.5){sceneStatsLogged=true;logSceneBuilderStats()}if((tick+=dt)>3){tick=0;save()}ren.render(scene,cam)}
 let fpsOn=false;const fpsEl=document.createElement('button');fpsEl.textContent='FPS';fpsEl.style.cssText='position:absolute;right:8px;top:178px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'… FPS':'FPS'};w.appendChild(fpsEl);const modeEl=document.createElement('button');modeEl.textContent='Smooth';modeEl.style.cssText='position:absolute;right:8px;top:212px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';modeEl.onclick=()=>{renderMode=renderMode==='Smooth'?'High':'Smooth';modeEl.textContent=renderMode;accumulator=0;last=performance.now()};w.appendChild(modeEl);
@@ -1260,6 +1269,36 @@ addEventListener('pagehide',()=>{if(!cine)save()});
 $('rst').onclick=()=>{if(busy)return;say('','Restart Chapter 1 and erase saved progress?',[['Restart',()=>{S={stage:0,seen:[],met:[],hearts:{},pos:[0,0,11.8],v:4};px=0;py=0;pz=11.8;sky.set(0x9fd4ff);scene.fog.color.set(0x9fd4ff);sun.color.set(0xffd6a4);hemi.intensity=.55}],['Cancel',()=>{}]])};
 onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key=='e')act()};onkeyup=e=>keys[e.key.toLowerCase()]=false;oncontextmenu=e=>e.preventDefault();
 if(!S.stage)say('','Kurohama: The Hollow Curse. Chapter 1. Your first day, Haru. Two-thumb controls: left thumb moves with the joystick; right thumb swipes to turn the camera and taps the action, jump and sprint buttons.');
+// --- stair collision, railings, step edges, lids, planks, colour, sky, shadows ---
+{const nose=[[],[]],rails=[[],[]];
+for(const{cx,i,l}of STAIRS){const base=l*FH,wall=(x1,x2,z1,z2)=>solids.push({x1,x2,z1,z2,y0:base,y1:base+FH+4,lv:l,stairWall:1});
+ const span=(a,b)=>[cx+Math.min(a,b),cx+Math.max(a,b)];
+ wall(...span(-i*2.35,-i*2.8),-38,-27.95);wall(...span(i*2.35,i*2.8),-36.8,-27.95);wall(cx-2.8,cx+2.8,-28.58,-27.95);
+ for(let n=0;n<15;n++){nose[l].push([cx-1.175,base+(n+1)*STAIR.rise+.008,-36.7+n*STAIR.depth+.035,2.25,.02,.07]);
+  const h=n==14?FH:(16+n)*STAIR.rise;nose[l].push([cx+1.175,base+h+.008,-32.5-n*STAIR.depth-.035,2.25,.02,.07])}
+ // 1.1 m railing that follows each flight's outer edge
+ for(let n=0;n<=14;n++){const z=-36.7+n*.3,t=n*.3/STAIR.depth;
+  for(const[k,h]of[[-1,Math.min(15,t)*STAIR.rise],[1,Math.min(FH,15*STAIR.rise+(15-Math.min(15,t))*STAIR.rise)]]){
+   rails[l].push([cx+k*2.3,base+h+1.07,z,.1,.1,.34,0xc9833f]);if(!(n%2))rails[l].push([cx+k*2.3,base+h+.55,z,.06,1.1,.06,0x6b6577])}}}
+for(const l of[0,1]){inst(BG,toon(0x6d6284),nose[l],G[l]);inst(BG,new T.MeshToonMaterial({color:0xffffff}),rails[l],G[l])}
+// close the second stairwell's sky opening
+const lid=new T.Mesh(new T.PlaneGeometry(5.6,10),new T.MeshBasicMaterial({color:0xd9cfbf,side:T.DoubleSide}));lid.rotation.x=PI/2;lid.position.set(3.75,2*FH+3.2,-33);ceilingGroup.add(lid);
+// upper-floor plank seams and colour variation
+const pc=document.createElement('canvas');pc.width=pc.height=256;const p=pc.getContext('2d');for(let n=0;n<8;n++){p.fillStyle=['#8a4b1e22','#ffe0a018','#5c2c1028','#00000000'][(n*3)%4];p.fillRect(n*32,0,32,256);p.fillStyle='#4a281466';p.fillRect(n*32,0,2,256);p.fillRect(n*32,(n*97)%256,32,2)}
+for(const[x1,x2,z1,z2]of[[-19.8,19.8,-28,-12.2],[-19.8,-6.6,-37.8,-28],[-.9,19.8,-37.8,-28]]){const tx=new T.CanvasTexture(pc);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;tx.repeat.set((x2-x1)/2.4,(z2-z1)/2.4);
+ const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-PI/2;m.position.set((x1+x2)/2,FH+.008,(z1+z2)/2);m.userData.noCast=1;G[1].add(m)}
+}
+// saturation and warm sun
+{const seen=new Set(),h={};scene.traverse(o=>{for(const m of[].concat(o.material||[])){if(seen.has(m)||!m.color)continue;seen.add(m);m.color.getHSL(h);if(h.s>.06)m.color.offsetHSL(0,.07,0)}})}
+sun.color.set(0xffcf94);sun.intensity=1.42;hemi.intensity=.5;
+// gradient sky that follows the existing `sky` colour
+const skyC=document.createElement('canvas');skyC.width=2;skyC.height=128;const skyT=new T.CanvasTexture(skyC);skyT.encoding=T.sRGBEncoding;let skyHex=-1;
+function paintSky(){const h=sky.getHex();if(h===skyHex&&scene.background===skyT)return;skyHex=h;const g=skyC.getContext('2d'),q=g.createLinearGradient(0,0,0,128),c=sky.clone();q.addColorStop(0,'#'+c.offsetHSL(.02,.08,-.2).getHexString());q.addColorStop(.6,'#'+sky.getHexString());q.addColorStop(1,'#'+c.copy(sky).offsetHSL(-.04,0,.14).getHexString());g.fillStyle=q;g.fillRect(0,0,2,128);skyT.needsUpdate=true;scene.background=skyT}
+// sun shadows: only the nearest casters within 10 m, never characters (they use blobs)
+let casters=null;
+function nearShadows(){if(!casters){casters=[];scene.updateMatrixWorld(true);const m=new T.Matrix4(),v=new T.Vector3();scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=false;const mat=[].concat(o.material)[0];if(o.isSkinnedMesh||o.userData.noCast||mat.transparent)return;o.receiveShadow=true;const pts=[];if(o.isInstancedMesh){for(let n=0;n<o.count;n+=Math.max(1,o.count>>3)){o.getMatrixAt(n,m);pts.push(v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld).clone())}}else pts.push(o.getWorldPosition(new T.Vector3()));casters.push({o,pts,d:0})})}
+ for(const c of casters){c.d=1e9;for(const q of c.pts)c.d=Math.min(c.d,Math.hypot(q.x-px,q.z-pz));c.o.castShadow=false}
+ casters.sort((a,b)=>a.d-b.d);let n=0;for(const c of casters){if(n>=45||c.d>10)break;let a=c.o;while(a&&a.visible)a=a.parent;if(!a){c.o.castShadow=true;n++}}}
 tuneShadowCasters();let totalMeshes=0,instancedMeshes=0;scene.traverse(o=>{if(o.isMesh){totalMeshes++;if(o.isInstancedMesh)instancedMeshes++}});console.log('Kurohama build: '+totalMeshes+' meshes, '+instancedMeshes+' instanced buckets ('+boxBucketCount+' box buckets, '+architecturalBucketCount+' spatial architectural buckets)');
 requestAnimationFrame(loop);
 </script>
@@ -5414,14 +5453,14 @@ camBoxes=null;
   }
 
   // Blob shadows are hidden outside; the existing circle material stays at 0.18 indoors.
-  blob.m.opacity=.18;
+  blob.m.opacity=.45;
   const blobMeshes=[];
   scene.traverse(o=>{if(o.isMesh&&o.geometry===blob.g&&o.material===blob.m)blobMeshes.push(o)});
   const refreshBlobs=()=>blobMeshes.forEach(o=>{
     let root=o;while(root.parent&&root.parent!==scene)root=root.parent;
     const x=root.position.x,z=root.position.z,y=root.position.y;
     const indoors=Math.abs(x)<24&&z<-12&&z>-38&&y<8.5;
-    o.visible=indoors;
+    o.visible=true;
   });
   const arrowEl=$('arrow');
   if(arrowEl){
