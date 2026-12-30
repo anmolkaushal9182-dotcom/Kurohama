@@ -98,7 +98,7 @@ let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];
 // reused boxes are drawn as instances
 function d(x,z,wx,wz,h,c,y=0,hit=true){y+=LV*FH;(bk[LV+'|'+c]||(bk[LV+'|'+c]=[])).push([x,y+h/2,z,wx,h,wz]);if(hit)solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:y,y1:y+h,lv:LV})}
 const W=0xfbf5e6,SKYC=0xdff4fe,LAMP=0xfffffe,DK=0x3a3348,WD=0xb98255,GL=0x9fd8ff,WH=0xf6f6f2,GR=0x8b90a0;
-function slide(x,z,name){const y=LV*FH,m=mesh(BG,0x9c6b4a,2.4,2.4,.2,x,y+1.2,z,G[LV]);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.017,.1,1.4);h.position.set(-.38,-.06,0);m.add(h)}solids.push(m.s={x1:x-1.2,x2:x+1.2,z1:z-.12,z2:z+.12,y0:y,y1:y+2.4,lv:LV});acts.push({x,z,y,label:()=>m.s.open?'Close door':'Open '+name,go(){m.s.open=!m.s.open;m.position.x=x+(m.s.open?2.3:0);beep(180,.15,.1)}})}
+function slide(x,z,name){const y=LV*FH,m=mesh(BG,0x9c6b4a,2.4,2.4,.2,x,y+1.2,z,G[LV]);if(name.startsWith('Classroom'))(window.classSlides||(window.classSlides=[])).push(m);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.017,.1,1.4);h.position.set(-.38,-.06,0);m.add(h)}solids.push(m.s={x1:x-1.2,x2:x+1.2,z1:z-.12,z2:z+.12,y0:y,y1:y+2.4,lv:LV});acts.push({x,z,y,label:()=>m.s.open?'Close door':'Open '+name,go(){m.s.open=!m.s.open;m.position.x=x+(m.s.open?2.3:0);beep(180,.15,.1)}})}
 // corridor wall with sliding door and windows, from a to b
 function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,W);d(m,z,w,.1,2.2,GL,1);d(m,z,w,.3,1.8,W,3.2);for(let x=l;x<=r;x+=2.2)d(x,z,.12,.34,2.2,DK,1,false)}d(dx,z,2.4,.3,2.6,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
 function lights(){}
@@ -4838,59 +4838,104 @@ play(walking?'Walk':clock%8>1.6&&clock%8<4?'Wave':'Idle');mixer.update(dt)}})();
 <script type="text/x-game">window.GLB_DATA={'shoe-locker.glb':'__ASSET_10__','trophy-cabinet.glb':'__ASSET_11__','plant.glb':'__ASSET_12__'}</script>
 <script type="text/x-game">window.placeHallModels()</script>
 <script type="text/x-game">
-// ===== Classroom 2-B ka front door: Kenney door.glb =====
+// ===== door.glb: saare classroom darwaze + main entrance ka double gate =====
 (()=>{
-const old=window.classDoor;if(!old)return;
 const note=document.createElement('div');
 note.textContent='Loading...';
 note.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:998;padding:4px 10px;border-radius:8px;background:#000a;color:#fff;font:13px sans-serif;pointer-events:none';
 document.body.appendChild(note);
 let finished=false;
-const done=err=>{finished=true;note.remove();if(err)console.warn('door.glb load nahi hua, purana darwaza rahega:',err)};
-const timer=setTimeout(()=>done('timeout'),20000);
-const fail=err=>{clearTimeout(timer);done(err)};
+const fail=err=>{if(finished)return;finished=true;clearTimeout(timer);note.remove();console.warn('door.glb load nahi hua, purane darwaze rahenge:',err)};
+const timer=setTimeout(()=>fail('timeout'),20000);
 try{
 const manager=new T.LoadingManager();
 manager.setURLModifier(url=>url.replace(/Textures\/colormap\.png$/i,'colormap.png'));
 new T.GLTFLoader(manager).load('door.glb',gltf=>{
- if(finished)return; // timeout ke baad aaya to ignore
+ if(finished)return;
  try{
   const src=gltf.scene;
   src.traverse(m=>{if(!m.isMesh)return;const a=m.material;if(a.map)a.map.encoding=T.LinearEncoding;
    m.material=new T.MeshLambertMaterial({map:a.map,color:a.color,side:a.side})});
+  const clip=gltf.animations.find(a=>/open/i.test(a.name))||gltf.animations[0];
+  if(!clip)throw new Error('GLB me animation nahi mili');
 
-  // chaudi side x-axis par laao, phir 1m x 2.1m par scale karo
+  // template: chaudi side x par, neeche ka centre origin par
   const turn=new T.Group();turn.add(src);
   const box=new T.Box3(),size=new T.Vector3(),c=new T.Vector3();
   box.setFromObject(turn).getSize(size);
   if(size.z>size.x){turn.rotation.y=PI/2;box.setFromObject(turn).getSize(size)}
-  box.getCenter(c);
-  turn.position.set(-c.x,-box.min.y,-c.z); // neeche ka centre = origin (zameen par)
-  const door=new T.Group();door.add(turn);
-  const sx=1/size.x;door.scale.set(sx,2.1/size.y,sx); // x=z, isliye ghoomte waqt tedha nahi hoga
-  door.position.set(-19.15,0,-22);
+  box.getCenter(c);turn.position.set(-c.x,-box.min.y,-c.z);
+  turn.updateMatrixWorld(true);
 
-  // purana gap 1.3 x 2.4 hai: bachi jagah chaukhat se bharo
-  const wood=toon(0x3a3348);
-  const frame=[[-.575,1.2,.15,2.4],[.575,1.2,.15,2.4],[0,2.25,1,.3]].map(([x,y,w,h])=>{
-   const m=new T.Mesh(BG,wood);m.scale.set(w,h,.3);m.position.set(-19.15+x,y,-22);return m});
+  // kabja (hinge) kis taraf hai? gate ke palle mirror karne ke liye
+  const part=src.getObjectByName(T.PropertyBinding.parseTrackName(clip.tracks[0].name).nodeName);
+  const hingeRight=!!part&&part.getWorldPosition(new T.Vector3()).x>.01;
 
-  const clip=gltf.animations.find(a=>/open/i.test(a.name))||gltf.animations[0];
-  if(!clip)throw new Error('GLB me animation nahi mili');
-  const mixer=new T.AnimationMixer(src),action=mixer.clipAction(clip);
-  action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;
+  const movers=[];
+  // ek clone, apne alag mixer ke saath. mirror=true to x ulta
+  const leaf=(width,height,mirror,solid)=>{
+   const copy=turn.clone(true),g=new T.Group();g.add(copy);
+   const s=width/size.x;g.scale.set(mirror?-s:s,height/size.y,s);
+   const mixer=new T.AnimationMixer(copy),action=mixer.clipAction(clip);
+   action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;
+   movers.push({solid,mixer,action,open:false});
+   return g;
+  };
+  const block=(group,color,x,y,z,w,h,dp)=>{const m=new T.Mesh(BG,toon(color));m.scale.set(w,h,dp);m.position.set(x,y,z);group.add(m)};
 
-  G[0].add(door,...frame);old.visible=false; // sab safal hone ke baad hi purana chhupao
+  // ----- classroom darwaze -----
+  const rooms=[window.classDoor,...(window.classSlides||[])].filter(Boolean).map(old=>{
+   const s=old.s,x=(s.x1+s.x2)/2,z=(s.z1+s.z2)/2,y=s.y0,half=(s.x2-s.x1)/2;
+   const g=new T.Group();g.position.set(x,y,z);
+   const d1=leaf(1,2.1,false,s);g.add(d1);
+   // patla 6cm halka brown frame
+   for(const k of[-.53,.53])block(g,0xc99a66,k,1.08,0,.06,2.16,.32);
+   block(g,0xc99a66,0,2.13,0,1,.06,.32);
+   // bachi jagah deewar ke rang se
+   const side=half-.56;
+   for(const k of[-1,1])block(g,W,k*(.56+side/2),1.2,0,side,2.4,.3);
+   block(g,W,0,2.28,0,1.12,.24,.3);
+   return{old,s,x,y,half,g};
+  });
 
-  let open=false,last=performance.now();
+  // ----- main entrance double gate -----
+  const GZ=-11.48,gate={x1:-1.2,x2:1.2,z1:GZ-.12,z2:GZ+.12,y0:0,y1:3.9,lv:0,open:false};
+  const front=new T.Group();front.position.z=GZ;
+  for(const k of[-1,1]){ // -1 baayan palla, 1 daayan
+   const d1=leaf(1.2,2.4,(k<0)===hingeRight,gate);d1.position.x=k*.6;front.add(d1);
+  }
+  block(front,0xf5f1e9,0,3.825,0,2.4,2.85,.62); // gate ke upar ki khali jagah
+  block(front,0xc99a66,0,2.43,0,2.4,.06,.66);
+
+  // ----- yahan tak sab safal: ab purana hatao -----
+  for(const r of rooms){
+   G[r.s.lv].add(r.g);r.old.visible=false;
+   solids.push({x1:r.x-r.half,x2:r.x-.5,z1:r.s.z1,z2:r.s.z2,y0:r.y,y1:r.y+2.4,lv:r.s.lv},
+               {x1:r.x+.5,x2:r.x+r.half,z1:r.s.z1,z2:r.s.z2,y0:r.y,y1:r.y+2.4,lv:r.s.lv});
+   r.s.x1=r.x-.5;r.s.x2=r.x+.5; // sirf beech ka hissa khulta hai
+  }
+  // purane entrance darwaze ke dikhne wale tukde chhupao (x, z)
+  const OLD=[[.9,-11.79],[.9,-11.73],[.9,-11.67],[.79,-10.92],[.13,-10.8],[0,-10.82]];
+  const mat=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
+  scene.traverse(m=>{if(!m.isInstancedMesh)return;
+   for(let i=0;i<m.count;i++){m.getMatrixAt(i,mat);mat.decompose(p,q,sc);
+    if(p.y<4.5&&sc.x<3.4&&OLD.some(([x,z])=>Math.abs(Math.abs(p.x)-x)<.005&&Math.abs(p.z-z)<.005)){m.setMatrixAt(i,zero);m.instanceMatrix.needsUpdate=true}}});
+  G[0].add(front);solids.push(gate);
+  acts.push({x:0,z:GZ,y:0,label:()=>gate.open?'Close gate':'Open gate',go(){gate.open=!gate.open;beep(120,.25,.12)}});
+  camBoxes=null;
+
+  let last=performance.now();
   const tick=now=>{
    requestAnimationFrame(tick);
    const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
-   if(old.s.open!==open){open=old.s.open;action.paused=false;action.timeScale=open?1:-1;action.play()}
-   mixer.update(dt);
+   for(const d of movers){
+    const open=!!d.solid.open;
+    if(open!==d.open){d.open=open;d.action.paused=false;d.action.timeScale=open?1:-1;d.action.play()}
+    d.mixer.update(dt);
+   }
   };
   requestAnimationFrame(tick);
-  fail(); // sirf "Loading..." hatata hai
+  finished=true;clearTimeout(timer);note.remove();
  }catch(e){fail(e)}
 },undefined,fail);
 }catch(e){fail(e)}
