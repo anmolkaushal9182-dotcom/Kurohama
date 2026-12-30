@@ -86,13 +86,13 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
 const scene=new T.Scene(),sky=scene.background=new T.Color(0x7fc9ff);scene.fog=new T.Fog(0x7fc9ff,70,110);
-const PRMAX=1;let PR=1,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+const PRMAX=.85;let PR=.85,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=false;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
 ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.NoToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const names=[];let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
 function sign(t,x,y,z,par=scene){const g=new T.Group();g.position.set(x,y,z);par.add(g);label(t,g,0,false)}
 
-const sun=new T.DirectionalLight(0xffd6a4,1.32),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.55);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
+const sun=new T.DirectionalLight(0xffd6a4,1.32),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.55);sun.castShadow=false;sun.shadow.mapSize.set(256,256);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
 const M={},toon=c=>M[c]||(M[c]=new T.MeshToonMaterial({color:c})),BG=new T.BoxGeometry(1,1,1),SG=new T.SphereGeometry(1,10,8);
 const hero=new T.Group();scene.add(hero);
 const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;
@@ -243,15 +243,33 @@ for(const x of[-23,23])for(const z of[-5,5,15]){
  d(x,z,.18,.18,3,DK,.05,false);d(x,z,.65,.65,.3,0xfff0b0,3,false);
 }
 
-// stairs: left flight to 2F, right flight to roof
-for(let i=0;i<16;i++){const z=-28.75-i*.5;LV=0;d(-3.75,z,5.5,.5,FH/16*(i+1),0xc9c3d6,0,false);LV=1;d(3.75,z,5.5,.5,FH/16*(i+1),0xc9c3d6,0,false)}
+// Human-scale switchback stairs: two 2.2m flights, 0.17m rise / 0.28m tread,
+// a flat mid-landing, and 0.9m open-side railings. Footprint stays inside the stairwell.
+const STAIR={width:2.25,rise:.17,depth:.28,steps:15,run:4.2,landing:{x:-3.75,z:-32.5},lane:2.35};
+function buildSwitchback(cx,base,level){
+ LV=level;const xA=cx-1.175,xB=cx+1.175,z0=-36.7,zL=-32.5;
+ for(let i=0;i<STAIR.steps;i++){
+  const h=(i+1)*STAIR.rise,z=z0+(i+.5)*STAIR.depth;
+  d(xA,z,STAIR.width,STAIR.depth,h,0xc9c3d6,0,false);
+  // The final tread rises the remaining 0.15m so its top is exactly FH.
+  const h2=i===STAIR.steps-1?(FH-15*STAIR.rise):((i+1)*STAIR.rise),z2=zL-(i+.5)*STAIR.depth;
+  d(xB,z2,STAIR.width,STAIR.depth,h2,0xc9c3d6,15*STAIR.rise,false);
+ }
+ // Flat landing joins the two flights; top/bottom thresholds are level with corridor floors.
+ d(cx,-32.5,4.6,.58,.12,0xd8d1df,15*STAIR.rise,false);
+ // Railings on each open outer side, 0.9m high.
+ for(const [x,z] of [[cx-2.35,-34.6],[cx+2.35,-34.6]]){
+  d(x,z,.09,4.25,.9,DK,15*STAIR.rise,false);
+  for(let j=0;j<9;j++)d(x,z-2.0+j*.5,.07,.07,.9,0x8c8795,15*STAIR.rise,false);
+ }
+ // Continuous invisible side and end collision, preventing any route outside the building.
+ solids.push({x1:cx-2.48,x2:cx-2.35,z1:-37.0,z2:-27.95,y0:base,y1:base+FH+1.5,lv:level});
+ solids.push({x1:cx+2.35,x2:cx+2.48,z1:-37.0,z2:-27.95,y0:base,y1:base+FH+1.5,lv:level});
+}
+buildSwitchback(-3.75,0,0);buildSwitchback(3.75,FH,1);
 LV=2;for(let x=-19.5;x<20;x++)for(const[z,l]of[[-17,10],[-25,6],[-33,10]]){if(z==-33&&x>1&&x<6.5)continue;d(x,z,1,l,.25,0xe1cda9,-.25)}
-d(3.75,-37.25,5.5,1.5,.25,0xe1cda9,-.25);for(const x of[1,6.5])d(x,-32.5,.15,8,1,DK);d(3.75,-28.5,5.5,.15,1,DK);
-// Solid stair-flight side walls and under-flight blocking volumes.
-for(const [cx,base] of[[-3.75,0],[3.75,FH]]){LV=base===0?0:1;for(const side of[-1,1]){const x=cx+side*2.68;d(x,-32.5,.32,8.25,FH+1.25,0x9a91a5,0,true)} }
-// Continuous solid balustrade around both upper stairwell openings; keep the stair landing approach clear.
-LV=1;for(const x of[-6.5,-1])d(x,-32.5,.22,8.35,1.25,DK,0,true);
-LV=2;for(const x of[1,6.5])d(x,-32.5,.22,8.35,1.45,DK,0,true);
+// Enclosed stairwell perimeter and solid floor-edge collision; corridor remains walkable at both landings.
+
 for(const z of[-12,-38]){d(0,z,40,.12,.12,GR,1.3,false);d(0,z,40,.3,.3,GR);for(let x=-20;x<=20;x+=2)d(x,z,.12,.12,1.4,GR)}
 for(const x of[-20,20]){d(x,-25,.12,26,.12,GR,1.3,false);d(x,-25,.3,26,.3,GR);for(let z=-38;z<=-12;z+=2)d(x,z,.12,.12,1.4,GR)}
 for(const x of[-14,-9,11,15])d(x,-18,2.6,.7,.5,WD);
@@ -1121,9 +1139,9 @@ return out}
 function cullFloors(){
  const ins=Math.abs(px)<24&&pz<-10.75&&pz>-38;
  const st=(Math.abs(px+3.75)<3.15||Math.abs(px-3.75)<3.15)&&pz<-28.2&&pz>-36.8;
- G[0].visible=ins&&(st||py<FH-.6);
- G[1].visible=ins&&(st||(py>=FH-.6&&py<2*FH-.6));
- G[2].visible=ins&&(st||py>=2*FH-.6);
+ G[0].visible=ins&&py<FH-.6;
+ G[1].visible=ins&&py>=FH-.6&&py<2*FH-.6;
+ G[2].visible=ins&&py>=2*FH-.6;
  if(campusFacade)campusFacade.visible=true;
  if(ceilingGroup)ceilingGroup.visible=ins;
  if(campusOutdoor){
@@ -1160,7 +1178,21 @@ function arrow(){const el=$('arrow');let g=goal();if(!g||busy||cine){el.hidden=t
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){last=performance.now();raf=requestAnimationFrame(loop)}});
 // only one action exists at a time: the previous one stops completely before the next starts
 function setHaruAction(n){if(n===haruAction)return;haruAction=n;phase=0}
-function stair(cx,base){if(Math.abs(px-cx)>2.75||pz>-28.45||pz<-36.55)return null;return base+FH*Math.max(0,Math.min(1,(-pz-28.75)/7.5))}
+function stair(cx,base){
+ const z=pz,firstMin=cx-2.3,firstMax=cx-.05,secondMin=cx+.05,secondMax=cx+2.3;
+ const finalRise=FH-14*STAIR.rise;
+ if(z>=-36.7&&z<=-32.5&&px>=firstMin&&px<=firstMax){
+  const t=Math.max(0,Math.min(STAIR.steps,(z+36.7)/STAIR.depth));
+  return base+t*STAIR.rise;
+ }
+ if(z>=-36.7&&z<=-32.5&&px>=secondMin&&px<=secondMax){
+  const t=Math.max(0,Math.min(STAIR.steps,(-32.5-z)/STAIR.depth));
+  const rise=t<=14?t*STAIR.rise:14*STAIR.rise+Math.min(1,t-14)*finalRise;
+  return base+15*STAIR.rise+rise;
+ }
+ if(px>=firstMin&&px<=secondMax&&Math.abs(z+32.5)<.32)return base+15*STAIR.rise;
+ return null;
+}
 function floorAt(){let f=0;for(const s of solids)if(!s.open&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.65)f=Math.max(f,s.y1);const a=stair(-3.75,0),b=stair(3.75,FH);if(a!==null&&Math.abs(py-a)<1.25)f=Math.max(f,a);if(b!==null&&Math.abs(py-b)<1.25)f=Math.max(f,b);return f}
 let sceneStatsTimer=0,sceneStatsLogged=false;
 function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
@@ -1172,7 +1204,7 @@ const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
 if(m>.1){const d=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-10*dt))}
 if(jumpQueued&&py<=floorAt()+.08){vy=7.2;jumpQueued=false}vy-=18*dt;py+=vy*dt;const f=floorAt();if(py<=f||(vy<=0&&py-f<.45)){py=f;vy=0}
-const onFlight=(Math.abs(px+3.75)<2.9||Math.abs(px-3.75)<2.9)&&pz<=-28.45&&pz>=-36.55;if(!onFlight){for(const level of[0,FH,2*FH])if(Math.abs(py-level)<.18&&vy===0)safeFloorY=level}if(py<safeFloorY-1.15&&!onFlight){py=safeFloorY;vy=0;px=safeFloorY>=2*FH?3.75:safeFloorY>=FH?-3.75:-3.75;pz=safeFloorY>=2*FH?-37.15:safeFloorY>=FH?-37.15:-37.15;vx=vz=0}
+const onFlight=((Math.abs(px+3.75)<2.3||Math.abs(px-3.75)<2.3)&&pz<=-27.9&&pz>=-37.0);if(!onFlight){for(const level of[0,FH,2*FH])if(Math.abs(py-level)<.18&&vy===0)safeFloorY=level}if(py<safeFloorY-1.15&&!onFlight){py=safeFloorY;vy=0;px=safeFloorY>=2*FH?3.75:safeFloorY>=FH?-3.75:-3.75;pz=safeFloorY>=2*FH?-37.15:safeFloorY>=FH?-37.15:-37.15;vx=vz=0}
 const sp=Math.hypot(px-ox,pz-oz)/(dt||.016),wantedAction=sp>.12?(runHeld?'run':'walk'):'idle';
 setHaruAction(wantedAction);const movingAction=haruAction!=='idle',idleWeight=movingAction?0:1,moveWeight=movingAction?1:0;
 const before=Math.floor(phase*2);if(movingAction&&sp>.02)phase+=dt*sp/((haruAction==='run'?3.8:2.4)*BODY);
@@ -1191,7 +1223,7 @@ AB[5].rotation.set(-.38-br*.025+wv*1.77,0,sn*.1);AB[6].rotation.x=wv*(.6+Math.si
 AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math.cos(ph))*.6*walkW;AB[10].rotation.z=-Math.max(0,-Math.cos(ph))*.6*walkW;
 aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22)}
 
-const inside=Math.abs(px)<24&&pz<-10.75&&pz>-38,onLeftStair=inside&&Math.abs(px+3.75)<2.9&&pz<=-28.45&&pz>=-36.55,onRightStair=inside&&Math.abs(px-3.75)<2.9&&pz<=-28.45&&pz>=-36.55;
+const inside=Math.abs(px)<24&&pz<-10.75&&pz>-38,onLeftStair=inside&&Math.abs(px+3.75)<2.4&&pz<=-27.9&&pz>=-37.0,onRightStair=inside&&Math.abs(px-3.75)<2.4&&pz<=-27.9&&pz>=-37.0;
 near=null;let best=2.8;for(const a of acts){const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
 $('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textContent!==l)$('act').textContent=l}
 
@@ -1199,7 +1231,7 @@ if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}const k=1-Math.exp(-12*dt);
 const hy=py+1.4,flat=4.5*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+4.5*Math.sin(pitch),cz=fz+c*flat;
 const hole=cz<-28&&cz>-36.5&&((cx>-6.5&&cx<-1&&py<FH-.4)||(cx>1&&cx<6.5&&py>FH-.1&&py<2*FH-.4));capY+=((!inside||py>2*FH-.4?30:hole?py+3.8:py<FH-.4?(Math.abs(px)<3&&pz>-22?4.7:3.95):FH+3.95)-capY)*Math.min(1,dt*9);cy=Math.min(cy,capY);
 const hall=Math.abs(px)<HALL.x&&pz<HALL.z2&&pz>HALL.z1&&py<3;if(hall&&cz<HALL.z2)cx=Math.max(-2.7,Math.min(2.7,cx));
-const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.05,len*t1-.3):len;
+const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.48,len*t1-.48):len;
 camD=got<camD?got:Math.min(got,camD+(got-camD)*(1-Math.exp(-4*dt)));const q=Math.min(1,camD/len),ox2=cx-px,oy2=cy-hy,oz2=cz-pz;
 cam.position.set(px+ox2*q,hy+oy2*q,pz+oz2*q);hero.visible=camD>.7;
 if(camD<1)cam.lookAt(cam.position.x-ox2,cam.position.y-oy2,cam.position.z-oz2);else cam.lookAt(fx,fy+1.4,fz)}
