@@ -89,7 +89,7 @@ const scene=new T.Scene(),sky=scene.background=new T.Color(0x9fd4ff);scene.fog=n
 const PRMAX=1;let PR=1,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=true;ren.shadowMap.type=T.PCFSoftShadowMap;
 ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
-const names=[];function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
+const names=[];let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
 function sign(t,x,y,z,par=scene){const g=new T.Group();g.position.set(x,y,z);par.add(g);label(t,g,0,false)}
 
 const sun=new T.DirectionalLight(0xffedcf,1.22),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.92);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
@@ -128,7 +128,7 @@ G.forEach((g,i)=>g.name='Interior Floor '+i);
 box(0,0,100,100,1,0x86b46a,-1,false);box(0,-6,6,12,.02,0xd8cbb0,0,false);box(0,7,92,7,.03,0x55576a,0,false);for(let x=-42;x<44;x+=6)box(x,7,2.5,.25,.04,0xffffff,0,false);
 box(-27,-20,15,22,.03,0xd9a873,0,false);
 // school
-let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));
+
 // reused boxes are drawn as instances
 function d(x,z,wx,wz,h,c,y=0,hit=true){y+=LV*FH;(bk[LV+'|'+c]||(bk[LV+'|'+c]=[])).push([x,y+h/2,z,wx,h,wz]);if(hit)solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:y,y1:y+h,lv:LV})}
 const W=0xfbf5e6,SKYC=0xdff4fe,LAMP=0xfffffe,DK=0x3a3348,WD=0xb98255,GL=0x9fd8ff,WH=0xf6f6f2,GR=0x8b90a0;
