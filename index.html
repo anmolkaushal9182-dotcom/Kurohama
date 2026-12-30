@@ -242,6 +242,7 @@ if(!onWall(z,y-h/2)||r<=A||l>=B){out.push(q);continue}if(A-l>.01)out.push([(l+A)
 for(let i=solids.length;i--;){const s=solids[i];if(s.lv||!onWall((s.z1+s.z2)/2,s.y0)||s.x2<=A||s.x1>=B)continue;
 const parts=[];if(A-s.x1>.01)parts.push({...s,x2:A});if(s.x2-B>.01)parts.push({...s,x1:B});solids.splice(i,1,...parts)}
 const dm=mesh(BG,0x9c6b4a,1.3,2.4,.2,-19.15,1.2,-22,G[0]);d(-19.15,-22,1.3,.3,2.6,W,2.4);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.035,.1,1.4);h.position.set(.36,-.06,0);dm.add(h)}solids.push(dm.s={x1:A,x2:B,z1:-22.12,z2:-21.88,y0:0,y1:2.4,lv:0});
+window.classDoor=dm;
 acts.push({x:-19.15,z:-22,y:0,label:()=>dm.s.open?'Close door':'Open front door',go(){dm.s.open=!dm.s.open;dm.position.x=-19.15+(dm.s.open?1.32:0);beep(180,.15,.1)}});
 let n=11;const R=()=>(n=n*16807%2147483647)/2147483647,COL=[0xd1434f,0x3b6fd1,0x4f9a62,0xd9a441,0x8a5ac2];
 // 16 desks: 3 pairs of columns, rows of 6, 6 and 4, all facing the blackboard (-x)
@@ -4836,6 +4837,65 @@ play(walking?'Walk':clock%8>1.6&&clock%8<4?'Wave':'Idle');mixer.update(dt)}})();
 </script>
 <script type="text/x-game">window.GLB_DATA={'shoe-locker.glb':'__ASSET_10__','trophy-cabinet.glb':'__ASSET_11__','plant.glb':'__ASSET_12__'}</script>
 <script type="text/x-game">window.placeHallModels()</script>
+<script type="text/x-game">
+// ===== Classroom 2-B ka front door: Kenney door.glb =====
+(()=>{
+const old=window.classDoor;if(!old)return;
+const note=document.createElement('div');
+note.textContent='Loading...';
+note.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:998;padding:4px 10px;border-radius:8px;background:#000a;color:#fff;font:13px sans-serif;pointer-events:none';
+document.body.appendChild(note);
+let finished=false;
+const done=err=>{finished=true;note.remove();if(err)console.warn('door.glb load nahi hua, purana darwaza rahega:',err)};
+const timer=setTimeout(()=>done('timeout'),20000);
+const fail=err=>{clearTimeout(timer);done(err)};
+try{
+const manager=new T.LoadingManager();
+manager.setURLModifier(url=>url.replace(/Textures\/colormap\.png$/i,'colormap.png'));
+new T.GLTFLoader(manager).load('door.glb',gltf=>{
+ if(finished)return; // timeout ke baad aaya to ignore
+ try{
+  const src=gltf.scene;
+  src.traverse(m=>{if(!m.isMesh)return;const a=m.material;if(a.map)a.map.encoding=T.LinearEncoding;
+   m.material=new T.MeshLambertMaterial({map:a.map,color:a.color,side:a.side})});
+
+  // chaudi side x-axis par laao, phir 1m x 2.1m par scale karo
+  const turn=new T.Group();turn.add(src);
+  const box=new T.Box3(),size=new T.Vector3(),c=new T.Vector3();
+  box.setFromObject(turn).getSize(size);
+  if(size.z>size.x){turn.rotation.y=PI/2;box.setFromObject(turn).getSize(size)}
+  box.getCenter(c);
+  turn.position.set(-c.x,-box.min.y,-c.z); // neeche ka centre = origin (zameen par)
+  const door=new T.Group();door.add(turn);
+  const sx=1/size.x;door.scale.set(sx,2.1/size.y,sx); // x=z, isliye ghoomte waqt tedha nahi hoga
+  door.position.set(-19.15,0,-22);
+
+  // purana gap 1.3 x 2.4 hai: bachi jagah chaukhat se bharo
+  const wood=toon(0x3a3348);
+  const frame=[[-.575,1.2,.15,2.4],[.575,1.2,.15,2.4],[0,2.25,1,.3]].map(([x,y,w,h])=>{
+   const m=new T.Mesh(BG,wood);m.scale.set(w,h,.3);m.position.set(-19.15+x,y,-22);return m});
+
+  const clip=gltf.animations.find(a=>/open/i.test(a.name))||gltf.animations[0];
+  if(!clip)throw new Error('GLB me animation nahi mili');
+  const mixer=new T.AnimationMixer(src),action=mixer.clipAction(clip);
+  action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;
+
+  G[0].add(door,...frame);old.visible=false; // sab safal hone ke baad hi purana chhupao
+
+  let open=false,last=performance.now();
+  const tick=now=>{
+   requestAnimationFrame(tick);
+   const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
+   if(old.s.open!==open){open=old.s.open;action.paused=false;action.timeScale=open?1:-1;action.play()}
+   mixer.update(dt);
+  };
+  requestAnimationFrame(tick);
+  fail(); // sirf "Loading..." hatata hai
+ }catch(e){fail(e)}
+},undefined,fail);
+}catch(e){fail(e)}
+})();
+</script>
 <script>
 (async()=>{
   const map={"__ASSET_0__":"assets/model-0.glb","__ASSET_1__":"assets/model-1.glb","__ASSET_2__":"assets/model-2.glb","__ASSET_3__":"assets/model-3.glb","__ASSET_4__":"assets/model-4.glb","__ASSET_5__":"assets/model-5.glb","__ASSET_6__":"assets/model-6.glb","__ASSET_7__":"assets/model-7.glb","__ASSET_8__":"assets/sup.glb","__ASSET_9__":"assets/npc_glb.glb","__ASSET_10__":"assets/shoe-locker.glb","__ASSET_11__":"assets/trophy-cabinet.glb","__ASSET_12__":"assets/plant.glb"};
