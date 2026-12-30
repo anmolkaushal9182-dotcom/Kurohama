@@ -92,7 +92,7 @@ function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWid
 const names=[];let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
 function sign(t,x,y,z,par=scene){const g=new T.Group();g.position.set(x,y,z);par.add(g);label(t,g,0,false)}
 
-const sun=new T.DirectionalLight(0xffd6a4,1.32),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.55);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
+const sun=new T.DirectionalLight(0xffd6a4,1.32),hemi=new T.HemisphereLight(0xdff0ff,0x84966f,.55);sun.castShadow=true;sun.shadow.mapSize.set(512,512);sun.shadow.bias=-0.00035;sun.shadow.normalBias=.025;Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,far:80});scene.add(sun,sun.target,hemi);
 const M={},toon=c=>M[c]||(M[c]=new T.MeshToonMaterial({color:c})),BG=new T.BoxGeometry(1,1,1),SG=new T.SphereGeometry(1,10,8);
 const hero=new T.Group();scene.add(hero);
 const bytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer;
@@ -800,7 +800,7 @@ const friends={};
 const FR={Aoi:['#',-10,-20.6,0x2b4a8c,0,"Oh, you're the transfer student? I'm Aoi, class rep. Don't get lost!",'Show me around sometime?',"Sure. Start with the roof. Best view in Kurohama."],
 Ren:['#',12.8,-17,0xb3402e,0,"Yo, new guy. Ren. The curry bread here sells out in two minutes.",'Race you to it tomorrow.',"Ha! You're on. I like you."],
 Mika:['#',-6,-16,0x6b3f8f,4,"I'm Mika. Some advice: don't go near the old house down the street after dark.",'What happens there?',"…People say their shadows come home late."]};
-for(const n in FR){const f=FR[n],y=n=='Mika'?2*FH:0;const x=n=='Mika'?-6:f[1];const p=person(x,f[2],f[3],n=='Ren'?0xf0f0f0:0x25315e,n,'idle',y);names[names.length-1].far=1;const more={Aoi:['What clubs are there?','Plenty. Sign-ups close Friday, so don’t wait too long.'],Ren:['What should I eat?','Curry bread. Always the curry bread.'],Mika:['Have you seen it yourself?','…I’d rather not say. Just stay away after dark.']}[n];
+for(const n in FR){const f=FR[n],y=n=='Mika'?2*FH:0;const x=n=='Mika'?-6:f[1];const p=person(x,f[2],f[3],n=='Ren'?0xf0f0f0:0x25315e,n,'idle',y);names[names.length-1].far=0;names[names.length-1].r=12;const more={Aoi:['What clubs are there?','Plenty. Sign-ups close Friday, so don’t wait too long.'],Ren:['What should I eat?','Curry bread. Always the curry bread.'],Mika:['Have you seen it yourself?','…I’d rather not say. Just stay away after dark.']}[n];
 acts.push({x,z:f[2],y,label:()=>'Talk to '+n,go(){const meet=v=>{if(!S.met.includes(n)){S.met.push(n);S.hearts[n]=v;save()}},m=t=>say(n,t,[[f[6],()=>{meet(1);m(f[7])}],[more[0],()=>{meet(1);m(more[1])}],['See you later.',()=>meet(0)]]);m(f[5])}})}
 // Aiko Mori: rigged mesh (weights precomputed)
 const ag=new T.BufferGeometry(),AA=(n,a,k,z)=>ag.setAttribute(n,new T.BufferAttribute(a,k,z));
@@ -1110,7 +1110,7 @@ if(lo<=hi&&lo>0&&lo<best)best=lo}return best}
 const LP=new T.Vector3();
 // every visible wall, floor and ceiling box, including ones Haru has no collision with
 let camBoxes=null;
-function buildCamBoxes(){const out=solids.filter(q=>q.y1-q.y0>.05&&!q.nocam),m4=new T.Matrix4(),b=new T.Box3();scene.updateMatrixWorld(true);
+function buildCamBoxes(){const out=solids.filter(q=>q.y1-q.y0>.05),m4=new T.Matrix4(),b=new T.Box3();scene.updateMatrixWorld(true);
 scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.s||m.geometry.type!=='BoxGeometry')return;const n=m.isInstancedMesh?m.count:1;
 for(let i=0;i<n;i++){if(m.isInstancedMesh){m.getMatrixAt(i,m4);m4.premultiply(m.matrixWorld)}else m4.copy(m.matrixWorld);
 b.setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m4);const w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;
@@ -1147,9 +1147,9 @@ g.traverse(m=>{if(!m.isMesh)return;const k=m.userData;if(!k.solid){if(m.material
 if(u.a<1){k.ghost.opacity=u.a;m.material=k.ghost}else m.material=k.solid})}}
 function updateLabels(){const W=w.clientWidth,H=w.clientHeight,o=$('obj'),h=24/H*1.109*.65;
 for(let i=0;i<names.length;i++){const n=names[i];n.s.getWorldPosition(LP);
-const d=Math.hypot(LP.x-px,LP.z-pz),a=n.far?+(d<50):Math.max(0,Math.min(1,((n.r||8)-d)/2));n.s.visible=false;if(!a||(!n.far&&Math.abs(LP.y-py-2)>3))continue;
-n.s.scale.set(h*256/48*(n.k||1),h*(n.k||1),1);n.s.material.opacity=a;n.s.material.depthTest=!n.far;
-if(!n.far&&ray(cam.position.x,cam.position.y,cam.position.z,LP.x,LP.y,LP.z,0,camBoxes||(camBoxes=buildCamBoxes()))<1)continue;
+const d=Math.hypot(LP.x-px,LP.z-pz),a=Math.max(0,Math.min(1,((n.r||8)-d)/2));n.s.visible=false;if(!a||Math.abs(LP.y-py-2)>3)continue;
+n.s.scale.set(h*256/48*(n.k||1),h*(n.k||1),1);n.s.material.opacity=a;n.s.material.depthTest=true;
+if(ray(cam.position.x,cam.position.y,cam.position.z,LP.x,LP.y,LP.z,0,camBoxes||(camBoxes=buildCamBoxes()))<1)continue;
 LP.project(cam);if(LP.z>1)continue;const x=(LP.x+1)*W/2,y=(1-LP.y)*H/2;
 if(o.offsetWidth&&x+n.hw*.65>o.offsetLeft&&x-n.hw*.65<o.offsetLeft+o.offsetWidth&&y+12>o.offsetTop&&y-12<o.offsetTop+o.offsetHeight)continue;
 n.s.visible=true}}
@@ -5164,20 +5164,20 @@ camBoxes=null;
   S.chapter1Unlocked=1;
 
   const objectives=[
-    ['Meet Aoi at the school gate','Chapter 1 • A New Beginning'],
-    ['Follow Aoi to the shoe lockers','Orientation • Shoe lockers'],
-    ['Follow Aoi to the notice board','Orientation • School notices'],
-    ['Follow Aoi to the courtyard','Orientation • Sakura courtyard'],
-    ["Go to Class 1-B and find Haru's seat",'Homeroom • Class 1-B'],
-    ["Listen to Ms. Sato's introduction",'Homeroom • Meet your teacher'],
-    ['Head to the cafeteria','Lunch • The bell has rung'],
-    ['Meet Ren in the cafeteria','Lunch • Curry bread'],
-    ['Get a curry bread from the counter','Lunch • Cafeteria counter'],
-    ['Go to the rooftop and meet Mika','After lunch • Rooftop garden'],
-    ['Collect Memory Shard 1 of 3','Memory Shards • Follow the marked glow'],
-    ['Collect Memory Shard 2 of 3','Memory Shards • Keep following the trail'],
-    ['Collect Memory Shard 3 of 3','Memory Shards • One piece remains'],
-    ['Return to the main gate for the last bell','Evening • Kurohama High'],
+    ["Aoi seems nice… maybe she'll show me around?",'Chapter 1 • A New Beginning'],
+    ["Shoe lockers, notice board, courtyard… this place is huge.",'Orientation • First impressions'],
+    ["Shoe lockers, notice board, courtyard… this place is huge.",'Orientation • First impressions'],
+    ["Shoe lockers, notice board, courtyard… this place is huge.",'Orientation • First impressions'],
+    ["1-B… which way was it again?",'Homeroom • Class 1-B'],
+    ["I hope I remember everyone’s names.",'Homeroom • Class 1-B'],
+    ["I’m starving… curry bread or melon bread?",'Lunch • Cafeteria'],
+    ["I’m starving… curry bread or melon bread?", 'Lunch • Cafeteria'],
+    ["I'm starving… curry bread or melon bread?",'Lunch • Cafeteria'],
+    ["A quiet rooftop sounds pretty good right now.",'After lunch • Rooftop'],
+    ["That strange sound… was it just my imagination?",'Memory Shards • A strange discovery'],
+    ["That strange sound… was it just my imagination?",'Memory Shards • A strange discovery'],
+    ["That strange sound… was it just my imagination?",'Memory Shards • A strange discovery'],
+    ["The day’s almost over. I should head back.",'Evening • Kurohama High']
   ];
 
   function placeAoi(x,z){
@@ -5237,6 +5237,8 @@ camBoxes=null;
       evening();sun.intensity=1.05;bell();flickerOnce();
     }
     updateObjective();save();
+    const el=$('obj');el.style.transition='opacity .22s ease';el.style.opacity='.35';
+    beep(740,.12,.035,'sine');setTimeout(()=>{el.style.opacity='1';},240);
   }
   function completeChapter(){
     if(S.c1Complete)return;
@@ -5254,48 +5256,48 @@ camBoxes=null;
     if(step===2)return say('Aoi','Here is the notice board. Club announcements, room changes and school events are posted here. Have a quick look so you know where to find things.',[['Let’s keep going.',()=>setStep(3)]]);
     if(step===3)return say('Aoi','And this is the courtyard. The sakura trees are beautiful in spring. It gets busy here during lunch and after school.',[['Thanks for the tour.',()=>setStep(4)]]);
     if(step===13)return completeChapter();
-    return say('Aoi','Let’s finish the part of the school day we are on first. I’ll be here when you need me.',[['Okay.',()=>{}]]);
+    return say('Aoi','There’s plenty to explore. Take your time, Haru.',[['Thanks.',()=>{}]]);
   };
 
   const seatAct={x:-15.33,z:-13.65,y:0,r:3,label:()=>"Find Haru's seat",go(){
-    if(S.c1Step!==4)return say('Haru','I should follow Aoi’s tour and the school-day objectives in order.');
-    say('Haru',"This must be my seat. There is a name plate on the desk, and the classroom is already filling up.",[['Take your seat.',()=>setStep(5)]]);
+    
+    say('Haru',"This must be my seat. The window looks out over the sakura trees.",[['Window seat',()=>{S.seatChoice='window';say('Haru','The view is going to make it hard to concentrate.',[['Settle in.',()=>{if(S.c1Step===4)setStep(5);}]])}],['Middle seat',()=>{S.seatChoice='middle';say('Haru','A good spot. I can see the whole class from here.',[['Settle in.',()=>{if(S.c1Step===4)setStep(5);}]])}]]);
   }};
   acts.push(seatAct);
 
   teacherAct.x=-22.6;teacherAct.z=-17;teacherAct.y=0;teacherAct.r=3;
   teacherAct.go=function(){
-    if(S.c1Step!==5)return say('Ms. Sato','We will begin homeroom shortly. Please follow the class representative first.');
+    
     say('Ms. Sato','Good morning, Class 1-B. We have a new student joining us today: Haru. Please help him feel welcome, and Haru, do not hesitate to ask if you need anything.',[['Thank you, ma’am.',()=>{
-      bell();say('','The lunch bell rings. The morning has passed, and the cafeteria is beginning to fill up.',[['Head to lunch.',()=>setStep(6)]]);
+      bell();say('','The lunch bell rings. The morning has passed, and the cafeteria is beginning to fill up.',[['Head to lunch.',()=>{if(S.c1Step===5)setStep(6); }]]);
     }]]);
   };
 
   const cafeAct={x:17.6,z:-20,y:0,r:3,label:()=> 'Enter the cafeteria',go(){
-    if(S.c1Step!==6)return say('Haru','I should finish the current objective before moving on.');
-    bell();say('','The cafeteria is lively. The lunch bell echoes through the hall, and the curry bread counter is already busy.',[['Look for Ren.',()=>setStep(7)]]);
+    
+    bell();say('','The cafeteria is lively. The lunch bell echoes through the hall, and the curry bread counter is already busy.',[['Look around.',()=>{if(S.c1Step===6)setStep(7); }]]);
   }};
   acts.push(cafeAct);
 
   renAct.label=()=> 'Talk to Ren';
   renAct.go=function(){
-    if(S.c1Step!==7)return say('Ren','Catch me after you finish what Aoi asked you to do.');
-    say('Ren','Yo, Haru! First day going okay? The curry bread here is famous. Crispy outside, warm inside. Get one before they sell out.',[['Sounds good.',()=>setStep(8)]]);
+    
+    say('Ren','Yo, Haru! First day going okay? The curry bread here is famous. Crispy outside, warm inside. Get one before they sell out.',[['Race you to the counter!',()=>say('Ren','You’re on! …Okay, you win this time. My legs are still waking up.',[['Let’s eat.',()=>{if(S.c1Step===7)setStep(8);}]])],['Sounds good.',()=>{if(S.c1Step===7)setStep(8); }]]);
   };
 
-  const breadAct={x:23,z:-17,y:0,r:3.4,label:()=> 'Get curry bread',go(){
-    if(S.c1Step!==8)return say('Haru','I should talk to Ren before choosing lunch.');
-    say('Haru','One curry bread, please. That smells better than I expected.',[['Take a bite.',()=>{beep(523,.18,.08,'triangle');say('Ren','Told you. Best thing on the menu.',[['Thanks, Ren.',()=>setStep(9)]]);}]]);
+  const breadAct={x:23,z:-17,y:0,r:3.4,label:()=> 'Choose something to eat',go(){
+    
+    say('Haru','I’m starving…', [['Curry bread',()=>{S.lunchChoice='curry';beep(523,.18,.08,'triangle');say('Aoi','Good choice! The curry bread is my favourite.',[['Nice.',()=>{if(S.c1Step>=6&&S.c1Step<=8)setStep(9);}]])}],['Melon bread',()=>{S.lunchChoice='melon';beep(587,.18,.08,'triangle');say('Aoi','Melon bread? Sweet tooth, huh? I usually pick that too.',[['It looked good.',()=>{if(S.c1Step>=6&&S.c1Step<=8)setStep(9);}]])}]]);
   }};
   acts.push(breadAct);
 
   mikaAct.label=()=> 'Talk to Mika';
   mikaAct.go=function(){
-    if(S.c1Step!==9)return say('Mika','I will tell you more later. For now, follow the school day.');
+    
     say('Mika','You made it to the rooftop. It is quiet up here. I wanted to warn you about something, but…', [['What is it?',()=>{
       beep(196,.65,.09,'sawtooth');beep(73,1.15,.06,'triangle',.12);
       say('Haru','Was that a strange sound from somewhere below?', [['Did you hear it?',()=>{
-        say('Mika','I did. It sounded like a bell being dragged through the air. But nobody else reacted. Aoi kept talking, and Ren carried on eating. Maybe they did not hear it… or maybe they chose to ignore it.',[['That was unsettling.',()=>setStep(10)]]);
+        say('Mika','I did. It sounded like a bell being dragged through the air. But nobody else reacted. Aoi kept talking, and Ren carried on eating. Maybe they did not hear it… or maybe they chose to ignore it.',[['That was unsettling.',()=>{if(S.c1Step===9)setStep(10);}]]);
       }]]);
     }]]);
   };
@@ -5308,8 +5310,8 @@ camBoxes=null;
     const collect=act.go;
     act.label=()=> 'Collect Memory Shard '+(index+1)+'/3';
     act.go=function(){
-      if(S.c1Step!==10+index)return say('Haru','That piece can wait. Follow the marked Memory Shard objective first.');
-      collect();setStep(11+index);
+      
+      collect();if(S.c1Step===10+index)setStep(11+index);
     };
   });
 
@@ -5324,13 +5326,21 @@ camBoxes=null;
     if(step<=3||step===13)return aoi.g.position;
     if(step===4)return gpt(-15.33,-13.65,0);
     if(step===5)return gpt(-22.6,-17,0);
-    if(step===6)return gpt(17.6,-20,0);
-    if(step===7)return gpt(12.8,-17,0);
-    if(step===8)return gpt(23,-17,0);
+    if(step===6||step===7||step===8)return gpt(23,-17,0);
     if(step===9)return gpt(-6,-16,2*FH);
     if(step>=10&&step<=12){const a=requiredShards[step-10];return a?gpt(a.x,a.z,a.y):null;}
     return null;
   };
+
+  // Collision safety: reinforce the interior perimeter and stairwell edges.
+  // Collision-only volumes; no geometry or draw calls are added.
+  const addSafeWall=(x1,x2,z1,z2,y0=0,y1=9.2)=>solids.push({x1,x2,z1,z2,y0,y1,lv:0});
+  addSafeWall(-20.35,-19.85,-38.2,-12.0,0,9.2);
+  addSafeWall(19.85,20.35,-38.2,-12.0,0,9.2);
+  addSafeWall(-20.0,20.0,-38.35,-37.85,0,9.2);
+  for(const [x,fl] of [[-6.55,0],[-.95,0],[.95,1],[6.55,1]]){
+    addSafeWall(x-.12,x+.12,-36.8,-28.15,fl*FH,fl*FH+FH+1.2);
+  }
 
   // Chapter list lives in the pause/menu; locked chapters are visible but cannot be selected.
   const menuBtn=document.createElement('button');menuBtn.id='chapterMenuBtn';menuBtn.type='button';menuBtn.textContent='☰';menuBtn.setAttribute('aria-label','Pause menu and chapters');menuBtn.title='Pause menu / Chapters';
@@ -5381,6 +5391,25 @@ camBoxes=null;
     const indoors=Math.abs(x)<24&&z<-12&&z>-38&&y<8.5;
     o.visible=indoors;
   });
+  const arrowEl=$('arrow');
+  if(arrowEl){
+    const originalArrow=arrow;
+    arrow=function(){
+      const target=goal();
+      if(!target||S.c1Complete){originalArrow();return;}
+      const d=Math.hypot(target.x-px,target.z-pz,target.y-py);
+      const miniMarker=$('mini').querySelector('i');
+      if(miniMarker){
+        const mx=Math.max(5,Math.min(89,47+(target.x-px)*1.55));
+        const my=Math.max(5,Math.min(89,47+(target.z-pz)*1.55));
+        miniMarker.style.left=(mx-7)+'px';miniMarker.style.top=(my-7)+'px';
+      }
+      arrowEl.textContent=d.toFixed(0)+' m';
+      arrowEl.style.font='700 12px system-ui,sans-serif';
+      arrowEl.style.opacity=String(Math.max(.08,Math.min(1,(d-2)/13)));
+      if(d<2.5)arrowEl.hidden=true;else originalArrow();
+    };
+  }
   const originalFadeNear=fadeNear;
   fadeNear=function(dt){originalFadeNear(dt);refreshBlobs();};
   refreshBlobs();
