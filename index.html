@@ -279,27 +279,24 @@ function addSlopedParapet(st,parent){
   const post=(px_,y,z,h)=>{add(new T.BoxGeometry(.13,h,.13),0x6b4630,px_,y+h/2,z);add(new T.BoxGeometry(.18,.06,.18),0x4a3022,px_,y+h+.03,z)};
   post(x,base,z0,.94);post(x,base+FH,z1,.94);
   for(let u=2;u<L;u+=2){const y=base+u/L*FH;tube(V(x,y+.74,z0-u),V(x,y+.9,z0-u),.03)}
-  solids.push({x1:x-.08,x2:x+.08,z1:z1,z2:z0,y0:base,y1:base+FH+1,lv:st.l,rail:true});
+  // parapet collision: 0.5 m slices that follow the visible sloped wall and cap
+  for(let u=0;u<L;u+=.5)solids.push({x1:x-.08,x2:x+.08,z1:z0-u-.5,z2:z0-u,y0:base,y1:base+(u+.25)/L*FH+.76,lv:st.l,rail:true});
   if(k===Math.sign(st.cx)){const zb=z1-STAIR.landing+.08;post(x,base+FH,zb,.94);tube(V(x,base+FH+.9,z1),V(x,base+FH+.9,zb),.045);tube(V(x,base+FH+.5,z1),V(x,base+FH+.5,zb),.03);
    solids.push({x1:x-.08,x2:x+.08,z1:zb,z2:z1,y0:base+FH,y1:base+FH+1,lv:st.l+1,rail:true})}}
- // Invisible under-flight blocker: below the part of the flight with less than 2 m
- // of headroom. A player who is actually on the matching step may pass this volume.
- const lowHeadroomRun=STAIR.run*(2/FH);
- solids.push({x1:st.cx-STAIR.width/2,x2:st.cx+STAIR.width/2,z1:z0-lowHeadroomRun,z2:z0,y0:base,y1:base+2,lv:st.l,stairUnder:st});
  const tread=new T.InstancedMesh(BG,toon(0xa79fb5),STAIR.steps-1),q=new T.Object3D();
  for(let i=1;i<STAIR.steps;i++){q.position.set(st.cx,base+i*STAIR.rise+.003,z0-(i+.5)*STAIR.tread);q.scale.set(STAIR.width,.006,STAIR.tread);q.updateMatrix();tread.setMatrixAt(i-1,q.matrix)}
  tread.frustumCulled=false;tread.userData.well=1;parent.add(tread);
  const nose=new T.InstancedMesh(BG,toon(0x6b6078),STAIR.steps),o=new T.Object3D();
  for(let i=1;i<=STAIR.steps;i++){o.position.set(st.cx,base+i*STAIR.rise-.015,z0-i*STAIR.tread-.02);o.scale.set(STAIR.width,.045,.07);o.updateMatrix();nose.setMatrixAt(i-1,o.matrix)}
  nose.frustumCulled=false;nose.userData.well=1;parent.add(nose);
- d(st.cx,z0+.06,STAIR.width+.32,.12,1,0xd7d0df,FH,false);solids.push({x1:st.cx-1.36,x2:st.cx+1.36,z1:z0,z2:z0+.12,y0:base+FH,y1:base+FH+1,lv:st.l+1,rail:true});
+ d(st.cx,z0+.06,STAIR.width+.32,.12,1,0xd7d0df,FH,true);solids.at(-1).rail=true;
 }
 function buildStraightStair(st){
  const base=st.l*FH,z0=STAIR.startZ,z1=z0-STAIR.run,landingZ=z1-STAIR.landing/2;
  LV=st.l;
  for(let i=0;i<STAIR.steps;i++){
   const h=i*STAIR.rise+.12,z=z0-(i+.5)*STAIR.tread;
-  d(st.cx,z,STAIR.width,STAIR.tread,h,0xc9c3d6,-.12,false);
+  d(st.cx,z,STAIR.width,STAIR.tread,h,0xc9c3d6,-.12,true);Object.assign(solids.at(-1),{step:true,nocam:1});
  }
  LV=st.l+1;d(st.cx,landingZ,STAIR.width,STAIR.landing,.12,0xdfb67c,-.12,false);
  LV=st.l;
@@ -309,9 +306,7 @@ function buildStraightStair(st){
  LV=st.l+1;
  // Opening guards stop before the arrival landing; the exit is completely open.
  const edge=STAIR.width/2+.08,railColor=0xd7d0df;
- for(const side of[-1,1]){const gx=st.cx+side*edge;d(gx,z0-STAIR.run/2,.16,STAIR.run-.35,1.0,railColor,0,false);solids.push({x1:gx-.09,x2:gx+.09,z1:z1+.18,z2:z0,y0:base+FH,y1:base+FH+1.08,lv:st.l+1,rail:true});}
- // Lower threshold and landing are flush with their respective slabs.
- solids.push({x1:st.cx-STAIR.width/2,x2:st.cx+STAIR.width/2,z1:z0-.08,z2:z0+.08,y0:base,y1:base+.08,lv:st.l});
+ for(const side of[-1,1]){const gx=st.cx+side*edge;d(gx,z0-STAIR.run/2,.16,STAIR.run-.35,1.0,railColor,0,true);solids.at(-1).rail=true;}
 }
 for(const st of STAIRS)buildStraightStair(st);
 
@@ -319,8 +314,8 @@ LV=0;
 LV=2;for(let x=-19.5;x<20;x++)for(const[z,l]of[[-17,10],[-25,6],[-33,10]]){if((z==-33||z==-25)&&x>3.5&&x<7.5)continue;d(x,z,1,l,.25,0xe1cda9,-.25)}for(const x of[4.5,5.5,6.5])d(x,-24.4,1,4.8,.25,0xe1cda9,-.25)
 // Exterior roof-edge perimeter rails; stair openings remain clear at both landing exits.
 
-for(const z of[-12,-38]){d(0,z,40,.12,.12,GR,1.3,false);d(0,z,40,.3,.3,GR);for(let x=-20;x<=20;x+=2)d(x,z,.12,.12,1.4,GR)}
-for(const x of[-20,20]){d(x,-25,.12,26,.12,GR,1.3,false);d(x,-25,.3,26,.3,GR);for(let z=-38;z<=-12;z+=2)d(x,z,.12,.12,1.4,GR)}
+for(const z of[-12,-38]){d(0,z,40,.12,.12,GR,1.3,true);solids.at(-1).rail=true;d(0,z,40,.3,.3,GR);for(let x=-20;x<=20;x+=2)d(x,z,.12,.12,1.4,GR)}
+for(const x of[-20,20]){d(x,-25,.12,26,.12,GR,1.3,true);solids.at(-1).rail=true;d(x,-25,.3,26,.3,GR);for(let z=-38;z<=-12;z+=2)d(x,z,.12,.12,1.4,GR)}
 for(const x of[-14,-9,11,15])d(x,-18,2.6,.7,.5,WD);
 LV=0;
 // entrance clock
@@ -1183,7 +1178,7 @@ function collide(){for(let k=0;k<2;k++){
 for(let i=0;i<people.length;i++)pushCircle(people[i].g.position,RAD+.48);
 pushCircle(aikoRoot.position,RAD+.55);if(window.kurohamaNpcPos)pushCircle(window.kurohamaNpcPos,RAD+.5);
 for(let i=0;i<solids.length;i++){const q=solids[i];
- if(q.open||(q.stairUnder&&stairTarget(q.stairUnder,px,pz,py)!==null)||(q.rail?q.y1+1<=py:q.y1<=py+.45)||q.y0>=py+1.6)continue;
+ if(q.open||(q.rail?q.y1+1<=py:q.y1<=py+(q.step?.6:.45))||q.y0>=py+1.6)continue;
  const dx=px-Math.max(q.x1,Math.min(q.x2,px)),dz=pz-Math.max(q.z1,Math.min(q.z2,pz)),d2=dx*dx+dz*dz;if(d2>=RAD*RAD)continue;
  if(d2>1e-8){const d=Math.sqrt(d2);px+=dx/d*(RAD-d);pz+=dz/d*(RAD-d)}
  else{const l=px-q.x1,r=q.x2-px,n=pz-q.z1,f=q.z2-pz,m=Math.min(l,r,n,f);if(m===l)px=q.x1-RAD;else if(m===r)px=q.x2+RAD;else if(m===n)pz=q.z1-RAD;else pz=q.z2+RAD}}}}
@@ -1201,7 +1196,7 @@ function buildCamBoxes(){
  // Camera collision is structural only: full-height wall/door solids and explicit
  // ceiling blockers. Stair rails/parapets, stair-under volumes, floors and props
  // must never push the camera.
- const out=solids.filter(q=>!q.open&&!q.rail&&!q.floor&&!q.stairUnder&&!q.nocam&&
+ const out=solids.filter(q=>!q.open&&!q.rail&&!q.floor&&!q.step&&!q.nocam&&
    q.y1-q.y0>=2.2&&Math.max(q.x2-q.x1,q.z2-q.z1)>2&&Math.min(q.x2-q.x1,q.z2-q.z1)<=1.1).concat(cameraBlockers.filter(q=>!q.floor)),
    m4=new T.Matrix4(),b=new T.Box3();scene.updateMatrixWorld(true);
  scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.s||m.geometry.type!=='BoxGeometry')return;const n=m.isInstancedMesh?m.count:1;
@@ -1218,16 +1213,64 @@ function lobbyView(on){
  for(const o of G[0].children){if(o.userData.lobby===undefined){o.updateMatrixWorld(true);const v=new T.Vector3(),m=new T.Matrix4(),hit=()=>Math.abs(v.x)<12&&v.z<-11.9&&v.z>-38.6;let yes=false;
    o.traverse(c=>{if(c.isInstancedMesh){for(let n=0;n<c.count&&!yes;n++){c.getMatrixAt(n,m);v.setFromMatrixPosition(m).applyMatrix4(c.matrixWorld);yes=hit()}}else if(c.isMesh||c.isSprite||c.isLight){c.getWorldPosition(v);yes=yes||hit()}});o.userData.lobby=yes}
   if(!o.userData.lobby&&o.visible){o.visible=false;lobbyHidden.push(o)}}}
+// ===== zones: Entrance Hall, Left/Right Ground, Left/Right Upper, Roof =====
+// Structure is always drawn on a visible floor. Only furniture and props are zone / room culled.
+const ZROOMS=[[0,-24,-7,-22,-12],[0,-20,-13.5,-38,-28],[0,-13.5,-7,-38,-28],[1,-24,-7,-22,-12],[1,-7,7,-22,-12],[1,7,24,-22,-12],[1,-24,-7,-38,-28],[1,7,20,-38,-28]].map(([l,x1,x2,z1,z2])=>({l,x1,x2,z1,z2,open:false,doors:null}));
+const zoneOf=(l,x)=>l===2?'roof':l===1?(x<0?'LU':'RU'):x<-7?'LG':x>7?'RG':'hall';
+const zoneSeen=(mine,z)=>mine===z||mine==='roof'||(mine==='hall'&&(z==='LG'||z==='RG'))||(z==='hall'&&(mine==='LG'||mine==='RG'))||(mine==='LU'&&z==='RU')||(mine==='RU'&&z==='LU');
+function zoneKey(l,b,boxBatch){
+ if(b.min.x>24.5||b.max.x<-24.5||b.min.z>-8||b.max.z<-38.6)return 'out';
+ const r=ZROOMS.findIndex(q=>q.l===l&&b.min.x>q.x1+.17&&b.max.x<q.x2-.17&&b.min.z>q.z1+.17&&b.max.z<q.z2-.17);
+ if(boxBatch&&(r<0||b.max.y<=l*FH+.1||b.max.y-b.min.y>=3.5))return 's';
+ const cx=(b.min.x+b.max.x)/2;
+ return r<0?'z:'+zoneOf(l,cx):'r'+r+':'+zoneOf(l,(ZROOMS[r].x1+ZROOMS[r].x2)/2);
+}
+function zonify(){
+ const m4=new T.Matrix4(),col=new T.Color();let changed=false;scene.updateMatrixWorld(true);
+ for(let l=0;l<G.length;l++)for(const o of[...G[l].children]){
+  const u=o.userData;if(u.zk!==undefined||u.door||u.well||u.clone||o.isLight)continue;changed=true;
+  if(!o.isInstancedMesh){const b=new T.Box3().setFromObject(o);u.zk=b.isEmpty()?'s':zoneKey(l,b,false);if(o.isMesh&&o.geometry===BG&&!o.parent.userData.dyn&&u.zk[0]==='z')u.zk='s';continue}
+  const src=o.geometry;if(!src.boundingBox)src.computeBoundingBox();
+  // architectural box batches and wall trim; everything else is a furniture model
+  const boxBatch=o.name.startsWith('Interior ')||!!u.noCast,groups={},boxes={};
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,m4);const b=src.boundingBox.clone().applyMatrix4(m4).applyMatrix4(o.matrixWorld),k=zoneKey(l,b,boxBatch);(groups[k]||(groups[k]=[])).push(i);(boxes[k]||(boxes[k]=new T.Box3())).union(b)}
+  for(const k in groups){const ids=groups[k],ge=new T.BufferGeometry();ge.type=src.type;ge.index=src.index;Object.assign(ge.attributes,src.attributes);
+   // real bounds for this group, so frustum culling cannot drop visible walls or floors
+   ge.boundingBox=src.boundingBox;ge.boundingSphere=boxes[k].getBoundingSphere(new T.Sphere());
+   const im=new T.InstancedMesh(ge,o.material,ids.length);ids.forEach((id,n)=>{o.getMatrixAt(id,m4);im.setMatrixAt(n,m4);if(o.instanceColor){o.getColorAt(id,col);im.setColorAt(n,col)}});
+   im.name=o.name;Object.assign(im.userData,u,{zk:k});im.visible=o.visible;im.frustumCulled=o.frustumCulled;im.castShadow=o.castShadow;im.receiveShadow=o.receiveShadow;im.position.copy(o.position);im.quaternion.copy(o.quaternion);im.scale.copy(o.scale);G[l].add(im)}
+  G[l].remove(o);
+ }
+ if(changed){casters=null;shadowDirty=true}
+}
+let zoneTick=0;
 function cullFloors(){
  const ins=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairNow=ins?currentStair():null;
  const flight=stairNow&&py>stairNow.l*FH+.05&&py<(stairNow.l+1)*FH-.05;
  const activeFloor=flight?(py<stairNow.l*FH+FH/2?stairNow.l:stairNow.l+1):(py<FH-.6?0:py<2*FH-.6?1:2),well=STAIRS.some(q=>Math.abs(px-q.cx)<7&&pz<-24);
  lobbyView(!ins&&Math.abs(px)<22&&pz>=-10.75&&pz<22);
- for(let l=0;l<G.length;l++){const own=l===activeFloor;G[l].visible=ins;
-  for(const child of G[l].children){const u=child.userData,c=u.cullCell;
-   if(u.door){child.visible=true;for(const k of child.children)k.visible=!k.userData.off&&(own||!!k.userData.well)}
-   else child.visible=u.off?false:u.clone?!own:own?(!c||Math.hypot(px-c.x,pz-c.z)<=29):!!u.well}
+ if(zoneTick--<=0){zoneTick=40;zonify()}
+ for(const r of ZROOMS){if(!r.doors)r.doors=DOORS.filter(q=>{const p=q.hinge.parent.position;return Math.round(p.y/FH)===r.l&&p.x>r.x1&&p.x<r.x2&&(Math.abs(p.z-r.z1)<.5||Math.abs(p.z-r.z2)<.5)});
+  r.open=r.doors.some(q=>q.state.open||q.t>0)||(activeFloor===r.l&&px>r.x1&&px<r.x2&&pz>r.z1&&pz<r.z2)}
+ const mine=zoneOf(activeFloor,px),nearWell=pz<-24&&Math.abs(Math.abs(px)-5.5)<3;
+ // floors whose walls, floor slabs and stairs are drawn
+ const shown=l=>l===activeFloor||(flight&&(l===stairNow.l||l===stairNow.l+1))||(nearWell&&l===activeFloor-1);
+ const seen=k=>{const i=k.indexOf(':');if(!zoneSeen(mine,k.slice(i+1)))return false;return k[0]!=='r'||ZROOMS[+k.slice(1,i)].open};
+ for(let l=0;l<G.length;l++){const own=l===activeFloor,struct=shown(l);G[l].visible=ins;
+  for(const child of G[l].children){const u=child.userData,c=u.cullCell,k=u.zk;
+   if(u.door){child.visible=true;for(const q of child.children)q.visible=!q.userData.off&&(struct||!!q.userData.well)}
+   else if(u.off)child.visible=false;
+   else if(u.clone)child.visible=!own;
+   else if(k==='s')child.visible=struct||!!u.well;
+   else if(k==='out')child.visible=false;
+   else if(k)child.visible=own&&seen(k)&&(!c||Math.hypot(px-c.x,pz-c.z)<=29);
+   else child.visible=struct||!!u.well}
  }
+ // NPC models only; positions, quest marker and minimap are not affected
+ for(let i=0;i<=people.length;i++){const g=i<people.length?people[i].g:aikoRoot,p=g.position,l=p.y>2*FH-1?2:p.y>FH-1?1:0;
+  if(!(Math.abs(p.x)<24&&p.z<-11.5&&p.z>-38)){g.visible=true;continue}
+  const r=ZROOMS.find(q=>q.l===l&&p.x>q.x1&&p.x<q.x2&&p.z>q.z1&&p.z<q.z2);
+  g.visible=(!r||r.open)&&(!ins?true:l===activeFloor&&zoneSeen(mine,zoneOf(l,p.x)))}
  if(exteriorShell)exteriorShell.visible=true;
  if(campusFacade)campusFacade.visible=true;
  if(ceilingGroup)ceilingGroup.visible=ins;
@@ -1271,7 +1314,7 @@ function stairTarget(st,x=px,z=pz,y=py){
  if(Math.abs(x-st.cx)>STAIR.width/2||z>z0||z<z1)return null;
  const target=stairY(st,z);
  // A nearby step may raise/lower Haru gradually; a remote step can never teleport him.
- return Math.abs(target-y)<=.26?target:null;
+ return target-y<=.6&&y-target<=.26?target:null;
 }
 function stair(cx,base){const st=STAIRS.find(q=>Math.abs(q.cx-cx)<.01&&Math.abs(q.l*FH-base)<.01);return st?stairTarget(st):null;}
 function stairRegion(st,x=px,z=pz,y=py){return stairTarget(st,x,z,y)!==null;}
