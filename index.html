@@ -1243,6 +1243,26 @@ function zonify(){
  }
  if(changed){casters=null;shadowDirty=true}
 }
+// ===== fake interiors behind corridor windows: one texture, one draw call per floor =====
+const fakeWin=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=(f,x,y,w,h)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+g.filter='blur(1.2px)';R('#e9e0cc',0,0,256,160);R('#b98d62',0,160,256,96);
+for(const x of[14,188]){R('#dff2ff',x,30,54,88);R('#8a7a66',x+25,30,4,88);R('#8a7a66',x,72,54,4)}
+R('#8a5a36',78,44,100,64);R('#2e5c46',82,48,92,56);R('#cfe0d4',96,62,50,3);R('#cfe0d4',104,76,62,3);
+for(let r=0;r<3;r++){const s=.7+r*.3,y=138+r*38;for(let i=-1;i<=1;i++){const x=128+i*68*s;R('#6b4a34',x-13*s,y-20*s,26*s,20*s);R('#c99a66',x-24*s,y-6*s,48*s,9*s);R('#555b66',x-21*s,y+3*s,4*s,24*s);R('#555b66',x+17*s,y+3*s,4*s,24*s)}}
+g.filter='none';R('rgba(120,175,205,.22)',0,0,256,256);g.fillStyle='rgba(255,255,255,.16)';for(const[x,w]of[[40,34],[96,12]]){g.beginPath();g.moveTo(x,256);g.lineTo(x+90,0);g.lineTo(x+90+w,0);g.lineTo(x+w,256);g.fill()}
+const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
+const mat=new T.MeshBasicMaterial({map:t}),geo=new T.PlaneGeometry(1,2.2),o=new T.Object3D(),col=new T.Color();
+// corridor windows: floor, from, to, wall z, room index in ZROOMS, tint
+const TINT=[0xffffff,0xe4f4ff,0xfff0dc,0xffffff,0xf4e0c4,0xffffff,0xd4f0dc,0xf0dcf4];
+const list=[[0,-23.9,-19.8,-22,0],[0,-18.5,-11.2,-22,0],[0,-8.8,-7,-22,0],[0,-19.8,-17.9,-28,1],[0,-15.5,-13.5,-28,1],[0,-13.5,-11.4,-28,2],[0,-9,-7,-28,2],
+[1,-23.9,-11.2,-22,3],[1,-8.8,-7,-22,3],[1,-7,-1.2,-22,4],[1,1.2,7,-22,4],[1,7,8.8,-22,5],[1,11.2,23.9,-22,5],[1,-19.8,-11.2,-28,6],[1,-8.8,-7,-28,6],[1,7,8.8,-28,7],[1,11.2,19.8,-28,7]];
+return[0,1].map(l=>{const panes=[];for(const[fl,a,b,z,r]of list){if(fl!==l)continue;const n=Math.max(1,Math.round((b-a)/2.2)),w=(b-a)/n;
+for(let i=0;i<n;i++){const front=z>-25;o.position.set(a+w*(i+.5),l*FH+2.1,z+(front?.07:-.07));o.rotation.set(0,front?PI:0,0);o.scale.set(w,1,1);o.updateMatrix();panes.push({r,m:o.matrix.clone()})}}
+const im=new T.InstancedMesh(geo,mat,panes.length);panes.forEach((q,i)=>{im.setMatrixAt(i,q.m);im.setColorAt(i,col.setHex(TINT[q.r]))});
+im.frustumCulled=false;Object.assign(im.userData,{zk:'s',noCast:1});G[l].add(im);return{im,panes,state:''}})})();
+const NOPANE=new T.Matrix4().makeScale(0,0,0);
+// a room that is open (or has the player in it) shows its real interior, so its panes are removed
+function updateFakeWin(){for(const f of fakeWin){const state=f.panes.map(q=>ZROOMS[q.r].open?1:0).join('');if(state===f.state)continue;f.state=state;f.panes.forEach((q,i)=>f.im.setMatrixAt(i,ZROOMS[q.r].open?NOPANE:q.m));f.im.instanceMatrix.needsUpdate=true}}
 let zoneTick=0;
 function cullFloors(){
  const ins=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairNow=ins?currentStair():null;
@@ -1252,6 +1272,7 @@ function cullFloors(){
  if(zoneTick--<=0){zoneTick=40;zonify()}
  for(const r of ZROOMS){if(!r.doors)r.doors=DOORS.filter(q=>{const p=q.hinge.parent.position;return Math.round(p.y/FH)===r.l&&p.x>r.x1&&p.x<r.x2&&(Math.abs(p.z-r.z1)<.5||Math.abs(p.z-r.z2)<.5)});
   r.open=r.doors.some(q=>q.state.open||q.t>0)||(activeFloor===r.l&&px>r.x1&&px<r.x2&&pz>r.z1&&pz<r.z2)}
+ updateFakeWin();
  const mine=zoneOf(activeFloor,px),nearWell=pz<-24&&Math.abs(Math.abs(px)-5.5)<3;
  // floors whose walls, floor slabs and stairs are drawn
  const shown=l=>l===activeFloor||(flight&&(l===stairNow.l||l===stairNow.l+1))||(nearWell&&l===activeFloor-1);
