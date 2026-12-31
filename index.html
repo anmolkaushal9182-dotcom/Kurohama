@@ -156,14 +156,16 @@ function slide(x,z,name,o={}){const lv=o.lv??LV,y=lv*FH,w=1,h=2.1,gap=o.w??2.4,a
 function tickDoors(dt){for(const q of DOORS){const to=q.state.open?1:0;if(q.t===to)continue;q.t=Math.max(0,Math.min(1,q.t+(to?dt:-dt)/.5));q.hinge.rotation.y=q.a*q.t*q.t*(3-2*q.t);if(q.t===to){q.closed.open=!!to;q.panel.open=!to;markShadowDirty()}}}
 // corridor wall with sliding door and windows, from a to b
 // solid corridor wall: skirting, high frosted transoms, notice boards, clock, posters, plants
+const DECO=[[],[],[]],dc=(x,z,w,dp,h,c,y)=>DECO[LV].push([x,LV*FH+y+h/2,z,w,h,dp,c]);
+function plant(x,z){dc(x,z,.4,.4,.45,0xb0603f,0);dc(x,z,.56,.5,.5,0x3f8f55,.45);dc(x,z,.34,.34,.3,0x57a866,.95);solids.push({x1:x-.28,x2:x+.28,z1:z-.25,z2:z+.25,y0:LV*FH,y1:LV*FH+1.25,lv:LV})}
 function corridorDecor(l,r,z){const w=r-l,m=(l+r)/2,k=z>-25?-1:1,f=z+k*.17;
 d(m,z,w,.34,.14,0x4a3040,0,false);
-for(let x=l+.9;x<=r-.7;x+=1.8){d(x,z,1.36,.32,.62,DK,3.42,false);d(x,z,1.22,.34,.48,0xbfdcee,3.49,false)}
+for(let x=l+.9;x<=r-.7;x+=1.8){d(x,z,1.36,.32,.62,DK,3.42,false);dc(x,z,1.22,.34,.48,0xbfdcee,3.49,false)}
 if(w<3)return;
-d(m,f,1.9,.04,1.2,WD,1.25,false);[0xfff8e8,0xffd54f,0x81d4fa,0xff8a80].forEach((c,i)=>d(m-.66+i*.44,f+k*.025,.34,.02,.46+(i%2)*.18,c,1.55,false));
+d(m,f,1.9,.04,1.2,WD,1.25,false);[0xfff8e8,0xffd54f,0x81d4fa,0xff8a80].forEach((c,i)=>dc(m-.66+i*.44,f+k*.025,.34,.02,.46+(i%2)*.18,c,1.55,false));
 d(m,f,.52,.05,.52,DK,2.72,false);d(m,f+k*.03,.42,.02,.42,WH,2.77,false);d(m,f+k*.05,.03,.02,.17,DK,2.97,false);d(m+.06,f+k*.05,.14,.02,.03,DK,2.97,false);
-if(w>5)for(const[u,c]of[[-1,0xc9535f],[1,0x4f8a6a]]){const x=m+u*w*.3;d(x,f,.62,.03,.86,c,1.4,false);d(x,f+k*.02,.48,.02,.12,WH,2.04,false);d(x,f+k*.02,.48,.02,.4,0xf6e7c1,1.52,false)}
-const px0=l+.55,pz0=z+k*.42;d(px0,pz0,.4,.4,.45,0xb0603f,0,true);d(px0,pz0,.56,.5,.5,0x3f8f55,.45,false);d(px0,pz0,.34,.34,.3,0x57a866,.95,false)}
+if(w>5)for(const[u,c]of[[-1,0xc9535f],[1,0x4f8a6a]]){const x=m+u*w*.3;dc(x,f,.62,.03,.86,c,1.4,false);dc(x,f+k*.02,.48,.02,.12,WH,2.04,false);dc(x,f+k*.02,.48,.02,.4,0xf6e7c1,1.52,false)}
+const px0=l+.55,pz0=z+k*.42;plant(px0,pz0)}
 function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,0x6f9993);d(m,z,w,.3,2.2,W,1);d(m,z,w,.3,2.05,W,3.2);corridorDecor(l,r,z)}d(dx,z,2.4,.3,2.85,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
 function lights(){}
 const PL={},put=(n,x,z,s,r,y=0)=>(PL[LV+'|'+n]||(PL[LV+'|'+n]=[])).push([x,LV*FH+y,z,s*({'school-desk':.936,'school-chair':.833,'teacher-desk':.71,'old-school-desk':.88,'school-lockers':.56}[n]||1),r]),hid=(x,z,wx,wz,h,y=0)=>solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:LV*FH+y,y1:LV*FH+y+h,lv:LV});
@@ -593,10 +595,20 @@ for(const x of[-.9,.9]){
 }
 // Former roof hatch/skylight removed; roof access is through the stair landing door.
 LV=0;
+// staggered corridor screens: 3.5 m long, 2.2 m clear gap, 6 m apart, mirrored, both floors
+for(LV=0;LV<2;LV++)for(const side of[-1,1])for(const[ax,wall]of[[7.8,-22.15],[13.8,-27.85]]){
+ if(!LV&&side>0)continue; // ground right wing runs along x=12 (Cafeteria and Art Room), no screens there
+ const x=side*ax,k=wall>-25?-1:1,z=wall+k*1.75,end=wall+k*3.5;
+ d(x,z,.3,3.5,1,0x6f9993);d(x,z,.3,3.5,2.2,W,1);d(x,z,.3,3.5,2.05,W,3.2);d(x,z,.34,3.5,.14,0x4a3040,0,false);
+ for(const u of[-1,1]){const f=x+u*.17;d(f,z-.7,.04,1.5,1.1,WD,1.3,false);for(let i=0;i<3;i++)dc(f+u*.025,z-1.1+i*.4,.02,.3,.5,[0xfff8e8,0xffd54f,0x81d4fa][i],1.55);
+  dc(f,z+.8,.03,.62,.86,u<0?0xc9535f:0x4f8a6a,1.4);dc(f+u*.02,z+.8,.02,.48,.4,0xf6e7c1,1.52)}
+ plant(x-side*.43,end-k*.35)}
+LV=0;
 // Build architectural instances in 8m area cells for useful frustum culling.
 const obj=new T.Object3D(),glass=new T.MeshBasicMaterial({color:GL,transparent:true,opacity:.35,depthWrite:false});let architecturalBucketCount=0;
 // Former switchback enclosure walls removed; straight flights open to their corridors.
 LV=0;
+for(const l of[0,1])inst(BG,new T.MeshToonMaterial({color:0xffffff}),DECO[l],G[l]);
 // --- wall two-tone, skirting, trim and fake AO (one instanced mesh each per floor) ---
 const aoTex=(()=>{const c=document.createElement('canvas');c.width=4;c.height=32;const g=c.getContext('2d'),q=g.createLinearGradient(0,0,0,32);q.addColorStop(0,'rgba(20,10,35,.55)');q.addColorStop(1,'rgba(20,10,35,0)');g.fillStyle=q;g.fillRect(0,0,4,32);return new T.CanvasTexture(c)})();
 const aoMat=new T.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),aoGeo=new T.PlaneGeometry(1,1).rotateX(-PI/2);
@@ -1225,7 +1237,7 @@ function lobbyView(on){
 // Structure is always drawn on a visible floor. Only furniture and props are zone / room culled.
 const ZROOMS=[[0,-24,-7,-22,-12],[0,-20,-13.5,-38,-28],[0,-13.5,-7,-38,-28],[1,-24,-7,-22,-12],[1,-7,7,-22,-12],[1,7,24,-22,-12],[1,-24,-7,-38,-28],[1,7,20,-38,-28]].map(([l,x1,x2,z1,z2])=>({l,x1,x2,z1,z2,open:false,doors:null}));
 const zoneOf=(l,x)=>l===2?'roof':l===1?(x<0?'LU':'RU'):x<-7?'LG':x>7?'RG':'hall';
-const zoneSeen=(mine,z)=>mine===z||mine==='roof'||(mine==='hall'&&(z==='LG'||z==='RG'))||(z==='hall'&&(mine==='LG'||mine==='RG'))||(mine==='LU'&&z==='RU')||(mine==='RU'&&z==='LU');
+const zoneSeen=(mine,z)=>mine===z||mine==='roof'||(mine==='hall'&&(z==='LG'||z==='RG'))||(z==='hall'&&(mine==='LG'||mine==='RG'))||(mine==='hall'&&(z==='LU'||z==='RU'));
 function zoneKey(l,b,boxBatch){
  if(b.min.x>24.5||b.max.x<-24.5||b.min.z>-8||b.max.z<-38.6)return 'out';
  const r=ZROOMS.findIndex(q=>q.l===l&&b.min.x>q.x1+.17&&b.max.x<q.x2-.17&&b.min.z>q.z1+.17&&b.max.z<q.z2-.17);
@@ -1260,7 +1272,7 @@ function cullFloors(){
  if(zoneTick--<=0){zoneTick=40;zonify()}
  for(const r of ZROOMS){if(!r.doors)r.doors=DOORS.filter(q=>{const p=q.hinge.parent.position;return Math.round(p.y/FH)===r.l&&p.x>r.x1&&p.x<r.x2&&(Math.abs(p.z-r.z1)<.5||Math.abs(p.z-r.z2)<.5)});
   r.open=r.doors.some(q=>q.state.open||q.t>0)||(activeFloor===r.l&&px>r.x1&&px<r.x2&&pz>r.z1&&pz<r.z2)}
- const mine=zoneOf(activeFloor,px),nearWell=pz<-24&&Math.abs(Math.abs(px)-5.5)<3;
+ const mine=activeFloor===1&&Math.abs(px)<=7?'hall':zoneOf(activeFloor,px),nearWell=pz<-24&&Math.abs(Math.abs(px)-5.5)<3;
  // floors whose walls, floor slabs and stairs are drawn
  const shown=l=>l===activeFloor||(flight&&(l===stairNow.l||l===stairNow.l+1))||(nearWell&&l===activeFloor-1);
  const seen=k=>{const i=k.indexOf(':');if(!zoneSeen(mine,k.slice(i+1)))return false;return k[0]!=='r'||ZROOMS[+k.slice(1,i)].open};
