@@ -48,7 +48,30 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 .cine #lookZone,.cine #rightControls,.cine #mini,#mini{ }
 .cine #hp,.cine #zone{display:none}
 @media(max-width:520px){#obj{max-width:58%;min-width:178px;top:9px;left:8px;padding:8px 10px 8px 36px}#obj .objective-mark{left:7px;top:8px;width:22px;height:22px}#objectiveText{font-size:12px}#objectiveSub{font-size:9px}#top{right:8px;top:8px;grid-template-columns:repeat(3,34px);gap:5px}#top button{width:34px;height:34px;min-height:34px;font-size:17px}#mini{width:94px;height:94px}#mini b{top:34px;right:7px;font-size:11px}#mini i{left:47px;top:56px;width:15px;height:15px}#rightControls{right:8px;bottom:12px;width:48%;height:164px}#act{width:66px;height:66px;min-width:66px;min-height:66px;bottom:68px}#runBtn{width:54px;height:54px}#jumpBtn{right:76px;bottom:75px;width:46px;height:46px}#stick{width:124px;height:124px;left:17px;bottom:24px}#nub{left:35px;top:35px;width:50px;height:50px}}
-#top{z-index:8;grid-template-columns:repeat(4,34px)!important;gap:5px!important}#mini{grid-column:1/-1!important}#top button{width:34px!important;height:34px!important;min-height:34px!important}#w:fullscreen{width:100%;height:100%}#rightControls button{backdrop-filter:none!important}#arrow{position:absolute;left:50%;top:45%;width:30px;height:30px;margin:-15px;display:grid;place-items:center;font-size:26px;color:#f4c542;text-shadow:0 0 4px #000;pointer-events:none;z-index:3}#arrow[hidden],.cine #arrow{display:none}#arrow{transform:none!important}</style></head><body>
+#top{z-index:8;grid-template-columns:repeat(4,34px)!important;gap:5px!important}#mini{grid-column:1/-1!important}#top button{width:34px!important;height:34px!important;min-height:34px!important}#w:fullscreen{width:100%;height:100%}#rightControls button{backdrop-filter:none!important}#arrow{position:absolute;left:50%;top:45%;width:30px;height:30px;margin:-15px;display:grid;place-items:center;font-size:26px;color:#f4c542;text-shadow:0 0 4px #000;pointer-events:none;z-index:3}#arrow[hidden],.cine #arrow{display:none}#arrow{transform:none!important}
+/* HUD-only fixes: dialogue focus, compact landscape layout and debug controls */
+#obj,#mini,#stick,#zone,#rightControls,#arrow{transition:opacity .22s ease}
+#w.dialogue-active #obj,#w.dialogue-active #mini,#w.dialogue-active #stick,#w.dialogue-active #zone,#w.dialogue-active #rightControls,#w.dialogue-active #arrow{opacity:0;pointer-events:none}
+#shardCounter{left:12px!important;top:100px;padding:7px 11px;font-size:12px;z-index:7}
+#debugToggle{position:absolute;left:12px;bottom:12px;z-index:12;width:30px;height:30px;min-height:30px;padding:0;border-radius:9px;font-size:13px;background:#151b2cdd;border:1px solid #ffffff55}
+#debugPanel{position:absolute;left:48px;bottom:12px;z-index:12;display:flex;gap:5px}
+#debugPanel button{min-height:30px;padding:4px 8px;font-size:10px}
+@media (max-width:700px) and (orientation:landscape){
+ #obj{top:7px;left:7px;min-width:0;width:min(42vw,300px);max-width:42vw;padding:7px 9px 7px 34px}
+ #obj .objective-mark{left:6px;top:7px;width:21px;height:21px}
+ #objectiveText{font-size:clamp(10px,1.8vw,13px)} #objectiveSub{font-size:clamp(8px,1.35vw,10px)}
+ #top{top:7px;right:7px;grid-template-columns:repeat(4,30px)!important;gap:4px!important}
+ #top button{width:30px!important;height:30px!important;min-height:30px!important;font-size:14px}
+ #mini{width:70px;height:70px;margin-bottom:0} #mini b{top:26px;right:5px;font-size:9px} #mini i{left:35px;top:42px;width:12px;height:12px;border-width:3px}
+ #stick{width:100px;height:100px;left:15px;bottom:12px} #nub{left:29px;top:29px;width:40px;height:40px}
+ #rightControls{right:8px;bottom:8px;height:125px} #act{width:58px;height:58px;min-width:58px;min-height:58px;bottom:55px}
+ #runBtn{width:46px;height:46px} #jumpBtn{right:65px;bottom:62px;width:42px;height:42px}
+ #shardCounter{left:7px!important;top:calc(7px + 58px)!important;padding:5px 8px;font-size:10px}
+ #dlg{max-height:58%;padding:9px 11px;font-size:13px} #dlg p{margin:6px 0;min-height:2em} #dlg button{min-height:38px}
+ #debugToggle{left:7px;bottom:7px;width:26px;height:26px;min-height:26px}
+}
+@media(max-height:430px) and (orientation:landscape){#hp{display:none}#dlg{max-height:55%;bottom:5px}#obj{max-width:38vw}}
+</style></head><body>
 <div id="loading" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1b1430;color:#fff;font:bold 18px sans-serif">Loading Kurohama High…</div>
 <script>
 (function(){
@@ -950,7 +973,7 @@ function evening(){sky.set(0xe8876a);scene.fog.color.set(0xe8876a);sun.color.set
 // dialogue
 let busy=false,tw;
 function type(n,t,done){clearInterval(tw);const d=$('dlg');d.hidden=false;d.innerHTML='<b></b><p></p><div></div>';const[h,p,box]=d.children;h.textContent=n;h.hidden=!n;let i=0;const end=()=>{clearInterval(tw);p.textContent=t;d.onclick=null;done&&done(box)};tw=setInterval(()=>{p.textContent=t.slice(0,++i);if(i>=t.length)end()},22);d.onclick=end}
-function say(n,t,ch){busy=true;talk=n;move.x=move.y=0;$('nub').style.transform='';type(n,t,box=>{for(const[l,f]of ch||[['Continue',()=>{}]]){const b=document.createElement('button');b.textContent=l;b.onclick=e=>{e.stopPropagation();$('dlg').hidden=true;busy=false;talk='';f();save()};box.append(b)}})}
+function say(n,t,ch){busy=true;w.classList.add('dialogue-active');talk=n;move.x=move.y=0;$('nub').style.transform='';type(n,t,box=>{for(const[l,f]of ch||[['Continue',()=>{}]]){const b=document.createElement('button');b.textContent=l;b.onclick=e=>{e.stopPropagation();$('dlg').hidden=true;busy=false;w.classList.remove('dialogue-active');talk='';f();save()};box.append(b)}})}
 // audio
 let AC,mute=false,out;try{mute=localStorage.getItem('kurohama-mute')==='1'}catch(e){}
 function audio(){if(AC){AC.resume().catch(()=>{});return}const AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;AC=new AudioCtor();out=AC.createGain();out.gain.value=mute?0:1;out.connect(AC.destination);const n=noise(2),f=AC.createBiquadFilter(),g=AC.createGain();n.loop=true;f.frequency.value=500;g.gain.value=.03;n.connect(f).connect(g).connect(out);n.start();let i=0;setInterval(()=>{if(!busy||!cine)beep(cine?[110,117][i%2]:[262,294,330,392,440,392,330,294][i*3%8],cine?1.5:.7,.035,'triangle');i++},650)}
@@ -1314,7 +1337,7 @@ const u=g.userData;if(u.a===undefined)u.a=1;if(u.a===1&&want===1)continue;u.a+=(
 g.traverse(m=>{if(!m.isMesh)return;const k=m.userData;if(!k.solid){if(m.material.transparent)return;k.solid=m.material;k.ghost=m.material.clone();k.ghost.skinning=m.material.skinning;k.ghost.transparent=true;k.ghost.depthWrite=false}
 if(u.a<1){k.ghost.opacity=u.a;m.material=k.ghost}else m.material=k.solid})}}
 function updateLabels(){const W=w.clientWidth,H=w.clientHeight,o=$('obj'),h=24/H*1.109*.65;
-for(let i=0;i<names.length;i++){const n=names[i];n.s.getWorldPosition(LP);
+for(let i=0;i<names.length;i++){const n=names[i];if(n.s.userData.noName){n.s.visible=false;continue;}n.s.getWorldPosition(LP);
 const d=Math.hypot(LP.x-px,LP.z-pz),a=Math.max(0,Math.min(1,((n.r||8)-d)/2));n.s.visible=false;if(!a||Math.abs(LP.y-py-2)>3)continue;
 n.s.scale.set(h*256/48*(n.k||1),h*(n.k||1),1);n.s.material.opacity=a;n.s.material.depthTest=true;
 if(ray(cam.position.x,cam.position.y,cam.position.z,LP.x,LP.y,LP.z,0,camBoxes||(camBoxes=buildCamBoxes()))<1)continue;
@@ -1391,7 +1414,7 @@ cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=
 shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}paintSky();{const inB=Math.abs(px)<24&&pz<-10.75&&pz>-38,roof=py>2*FH-.6&&!(px>1&&px<6.5&&pz<-28),out=!inB||roof;if(out!==sun.castShadow){sun.castShadow=out;shadowDirty=out}}if(sun.castShadow&&shadowDirty){nearShadows();ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
 cullFloors();tickDoors(dt);
 if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);sceneStatsTimer+=dt;if(!sceneStatsLogged&&sceneStatsTimer>2.5){sceneStatsLogged=true;logSceneBuilderStats()}if((tick+=dt)>3){tick=0;save()}ren.render(scene,cam);calls=ren.info.render.calls;tris=ren.info.render.triangles}
-let fpsOn=false;const fpsEl=document.createElement('button');fpsEl.textContent='FPS';fpsEl.style.cssText='position:absolute;left:8px;top:64px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'Measuring…':'FPS'};w.appendChild(fpsEl);const modeEl=document.createElement('button');modeEl.textContent='Adaptive';modeEl.style.cssText='position:absolute;left:8px;top:98px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';modeEl.onclick=()=>{renderMode=renderMode==='Adaptive'?'Native':'Adaptive';modeEl.textContent=renderMode;last=performance.now()};w.appendChild(modeEl);
+let fpsOn=false;const debugToggle=document.createElement('button');debugToggle.id='debugToggle';debugToggle.type='button';debugToggle.textContent='⚙';debugToggle.title='Debug controls';debugToggle.setAttribute('aria-label','Toggle debug controls');const debugPanel=document.createElement('div');debugPanel.id='debugPanel';debugPanel.hidden=true;const fpsEl=document.createElement('button');fpsEl.textContent='FPS: off';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'FPS: on':'FPS: off'};const modeEl=document.createElement('button');modeEl.textContent='Adaptive';modeEl.onclick=()=>{renderMode=renderMode==='Adaptive'?'Native':'Adaptive';modeEl.textContent=renderMode;last=performance.now()};debugPanel.append(fpsEl,modeEl);debugToggle.onclick=()=>{debugPanel.hidden=!debugPanel.hidden};w.append(debugToggle,debugPanel);
 let sid,lid,lx,ly;const st=$('stick');
 const zn=$('zone');let jx,jy;
 function joy(e){const x=(e.clientX-jx)/56,y=(e.clientY-jy)/56,m=Math.hypot(x,y),k=m<.12?0:Math.min(1,(m-.12)/.78)/m;move.x=x*k;move.y=y*k;const c=56/Math.max(1,m);$('nub').style.transform=`translate(${x*c}px,${y*c}px)`}
@@ -5249,7 +5272,7 @@ const STORY=['Page 1: “Today is my first day at Kurohama High. The sakura are 
 'Page 11: “The last thing is in the old storeroom behind the school.”',
 'Page 12: “You who are reading this… the door will now open for you.”'];
 const hud=(css)=>{const e=document.createElement('div');e.style.cssText='position:absolute;z-index:7;pointer-events:none;color:#fff;font:bold 12px sans-serif;background:#151b2cdd;border:1px solid #ffffff45;border-radius:10px;'+css;w.appendChild(e);return e};
-const count=hud('left:8px;top:76px;padding:5px 10px');
+const count=hud('left:12px;top:100px;padding:7px 11px');count.id='shardCounter';
 const page=hud('left:50%;transform:translateX(-50%);bottom:232px;width:80%;max-width:420px;padding:10px 12px;text-align:center;background:#f4e6c4f2;color:#4a3423;font:italic bold 13px serif;display:none');
 let pageTimer;
 const show=t=>{page.textContent=t;page.style.display='block';clearTimeout(pageTimer);pageTimer=setTimeout(()=>page.style.display='none',4000)};
@@ -5327,6 +5350,14 @@ camBoxes=null;
   const renAct=acts.find(a=>a.label&&a.label()==='Talk to Ren');
   const mikaAct=acts.find(a=>a.label&&a.label()==='Talk to Mika');
   const teacherAct=acts.find(a=>a.label&&a.label()==='Talk to Ms. Sato');
+  // Talkable characters use a compact floating interaction mark; background NPCs stay unlabeled.
+  names.forEach(n=>{n.s.visible=false;n.s.userData.noName=true;});
+  [aoi,teacher,people.find(p=>p.name==='Ren'),people.find(p=>p.name==='Mika'),{g:aikoRoot}].filter(Boolean).forEach(p=>{
+    const marker=document.createElement('canvas');marker.width=96;marker.height=96;const ctx=marker.getContext('2d');
+    ctx.fillStyle='#f4c542';ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.beginPath();ctx.arc(48,48,39,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#30233b';ctx.font='bold 62px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',48,49);
+    const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(marker),transparent:true,depthTest:false}));sprite.scale.set(.62,.62,1);sprite.position.y=2.55;p.g.add(sprite);
+  });
   if(!aoi||!aoiAct||!renAct||!mikaAct||!teacherAct){
     console.error('Chapter 1 story patch: required school characters or actions were not found.');
     return;
@@ -5353,20 +5384,20 @@ camBoxes=null;
   S.chapter1Unlocked=1;
 
   const objectives=[
-    ["Aoi seems nice… maybe she'll show me around?",'Chapter 1 • A New Beginning'],
-    ["Shoe lockers, notice board, courtyard… this place is huge.",'Orientation • First impressions'],
-    ["Shoe lockers, notice board, courtyard… this place is huge.",'Orientation • First impressions'],
-    ["Shoe lockers, notice board, courtyard… this place is huge.",'Orientation • First impressions'],
-    ["1-B… which way was it again?",'Homeroom • Class 1-B'],
-    ["I hope I remember everyone’s names.",'Homeroom • Class 1-B'],
-    ["I’m starving… curry bread or melon bread?",'Lunch • Cafeteria'],
-    ["I’m starving… curry bread or melon bread?", 'Lunch • Cafeteria'],
-    ["I'm starving… curry bread or melon bread?",'Lunch • Cafeteria'],
-    ["A quiet rooftop sounds pretty good right now.",'After lunch • Rooftop'],
-    ["That strange sound… was it just my imagination?",'Memory Shards • A strange discovery'],
-    ["That strange sound… was it just my imagination?",'Memory Shards • A strange discovery'],
-    ["That strange sound… was it just my imagination?",'Memory Shards • A strange discovery'],
-    ["The day’s almost over. I should head back.",'Evening • Kurohama High']
+    ['Talk to Aoi','Kurohama High • Entrance'],
+    ['Follow Aoi into the school','Kurohama High • Shoe lockers'],
+    ['Talk to Aiko','Kurohama High • Shoe lockers'],
+    ['Follow Aoi to the notice board','Kurohama High • Notice board'],
+    ['Go to Class 1-B','Classroom 1-B • Homeroom'],
+    ['Choose your seat','Classroom 1-B • Homeroom'],
+    ['Head to the cafeteria','Cafeteria • Lunch'],
+    ['Talk to Ren','Cafeteria • Lunch'],
+    ['Choose something to eat','Cafeteria • Lunch'],
+    ['Talk to Mika on the rooftop','Rooftop • After lunch'],
+    ['Collect Memory Shard 1/3','School entrance • Memory shard'],
+    ['Collect Memory Shard 2/3','Classroom wing • Memory shard'],
+    ['Collect Memory Shard 3/3','Cafeteria wing • Memory shard'],
+    ['Return to Aoi at the entrance','Kurohama High • Entrance']
   ];
 
   function placeAoi(x,z){
@@ -5397,7 +5428,7 @@ camBoxes=null;
   }
   function showCard(title,subtitle,buttonText,onClose){
     const old=$('chapterCard');if(old)old.remove();
-    $('dlg').hidden=true;busy=true;move.x=move.y=0;
+    $('dlg').hidden=true;busy=true;w.classList.add('dialogue-active');move.x=move.y=0;
     const card=document.createElement('div');card.id='chapterCard';
     card.style.cssText='position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 22px;background:linear-gradient(145deg,rgba(14,20,38,.97),rgba(49,35,64,.95));backdrop-filter:blur(8px);';
     const eyebrow=document.createElement('div');eyebrow.textContent='KUROHAMA HIGH';
@@ -5408,7 +5439,7 @@ camBoxes=null;
     detail.style.cssText='max-width:520px;margin-top:14px;color:#d9d7e6;font:500 14px/1.6 system-ui,sans-serif;white-space:pre-line;';
     const button=document.createElement('button');button.textContent=buttonText;
     button.style.cssText='margin-top:28px;min-width:180px;border:1px solid #fff8;background:linear-gradient(110deg,#d69b3b,#b86c36);color:#fff;font-weight:900;box-shadow:0 8px 24px #0006;';
-    button.onclick=()=>{card.remove();busy=false;if(onClose)onClose();save();};
+    button.onclick=()=>{card.remove();busy=false;w.classList.remove('dialogue-active');if(onClose)onClose();save();};
     card.append(eyebrow,heading,detail,button);w.appendChild(card);
   }
   function flickerOnce(){
@@ -5563,7 +5594,7 @@ camBoxes=null;
     S.c1TitleSeen=1;save();
     showCard('Chapter 1: A New Beginning','Your first day at Kurohama High.','Begin Chapter',()=>{updateObjective();});
   }else{
-    $('dlg').hidden=true;busy=false;talk='';
+    $('dlg').hidden=true;busy=false;w.classList.remove('dialogue-active');talk='';
     if(S.c1Complete)updateObjective();
     save();
   }
