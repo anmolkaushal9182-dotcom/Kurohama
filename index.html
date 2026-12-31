@@ -56,8 +56,10 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
   setTimeout(function(){
     if(loading&&loading.isConnected)loading.remove();
   },25000);
+  var failed=false;
   window.onerror=function(message,source,line,column,error){
-    if(loading&&loading.isConnected){
+    if(!failed&&loading&&loading.isConnected){
+      failed=true;
       loading.textContent='Game error: '+String(message)+' (line '+String(line||'?')+')';
       loading.style.padding='24px';
       loading.style.textAlign='center';
@@ -68,7 +70,8 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
     return false;
   };
   window.addEventListener('unhandledrejection',function(event){
-    if(loading&&loading.isConnected){
+    if(!failed&&loading&&loading.isConnected){
+      failed=true;
       var reason=event.reason&&event.reason.message?event.reason.message:String(event.reason||'Unknown promise error');
       loading.textContent='Game error: '+reason;
       loading.style.padding='24px';
@@ -250,8 +253,7 @@ const STAIRS=[{cx:-5.5,l:0,openSide:1},{cx:5.5,l:1,openSide:-1}];
 const stairY=(st,z)=>st.l*FH+Math.min(STAIR.steps,Math.max(0,Math.floor((STAIR.startZ-z)/STAIR.tread)))*STAIR.rise;
 function addSlopedParapet(st,parent){
  const base=st.l*FH,z0=STAIR.startZ,z1=z0-STAIR.run,t=.16,x=st.cx+st.openSide*(STAIR.width/2+t/2);
- const wall=d(x,z0-STAIR.run/2, t, STAIR.run, 1.08, 0xd7d0df, FH/2, false);
- wall.name='Flush-width stair side wall';
+ d(x,z0-STAIR.run/2, t, STAIR.run, 1.08, 0xd7d0df, FH/2, false);
  const a=new T.Vector3(x,base+1.08,z0),b=new T.Vector3(x,base+FH+1.08,z1),v=b.clone().sub(a);
  const rail=new T.Mesh(new T.CylinderGeometry(.055,.055,v.length(),8),toon(0xc9833f));rail.name='Stair handrail';rail.position.copy(a).add(b).multiplyScalar(.5);rail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());rail.castShadow=false;parent.add(rail);
  solids.push({x1:x-.09,x2:x+.09,z1:z1,z2:z0,y0:base,y1:base+FH+1.08,lv:st.l,rail:true});
@@ -266,7 +268,7 @@ function buildStraightStair(st){
  LV=st.l+1;d(st.cx,landingZ,STAIR.width,STAIR.landing,.12,0xd8d1df,-.12,false);
  LV=st.l;
  // Flush closed soffit, exactly stair width; no wedge protrudes into the corridor.
- const soffit=d(st.cx,z0-STAIR.run/2,STAIR.width,STAIR.run,.22,0xe9e1d3,FH/2-.18,false);soffit.name='Stair underside flush to flight width';
+ d(st.cx,z0-STAIR.run/2,STAIR.width,STAIR.run,.22,0xe9e1d3,FH/2-.18,false);
  addSlopedParapet(st,G[st.l]);
  LV=st.l+1;
  // Opening guards stop before the arrival landing; the exit is completely open.
