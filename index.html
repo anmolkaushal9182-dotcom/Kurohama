@@ -86,7 +86,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
 const scene=new T.Scene(),sky=scene.background=new T.Color(0x7fc9ff);scene.fog=new T.Fog(0x7fc9ff,70,110);
-const PRMAX=1,PRMIN=.85;let lowSec=0,warm=0,PR=1,fN=0,fT=0,fpsElapsed=0,renderMode='Smooth',accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/40,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
+const PRMAX=1,PRMIN=.75;let lowSec=0,warm=0,PR=1,fN=0,fT=0,fpsElapsed=0,rafHz=120,renderMode='Adaptive',scaleClock=0,renderGate=0,lastRender=0,renderFps=0,renderCount=0,accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/120,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
 ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.NoToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const names=[];let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
@@ -244,51 +244,42 @@ for(const x of[-23,23])for(const z of[-5,5,15]){
 }
 
 // One straight 30-step flight connects each pair of floors, beside the corridor side walls.
-const STAIR={width:2.4,rise:.175,tread:.28,steps:30,run:8.4,landing:1.5,startZ:-36.7};
+const STAIR={width:2.4,rise:.175,tread:.28,steps:30,run:8.4,landing:1.5,startZ:-28.3}; // bottom at corridor side; climb toward back wall
 // Flight centres align with the 3m floor openings (x=-7..-4 and x=4..7).
 const STAIRS=[{cx:-5.5,l:0,openSide:1},{cx:5.5,l:1,openSide:-1}];
-const stairY=(st,z)=>st.l*FH+Math.min(STAIR.steps,Math.max(0,Math.floor((z-STAIR.startZ)/STAIR.tread)))*STAIR.rise;
+const stairY=(st,z)=>st.l*FH+Math.min(STAIR.steps,Math.max(0,Math.floor((STAIR.startZ-z)/STAIR.tread)))*STAIR.rise;
 function addSlopedParapet(st,parent){
- const base=st.l*FH,z0=STAIR.startZ,z1=z0+STAIR.run,t=.16,x=st.cx+st.openSide*(STAIR.width/2+t/2);
- const xL=x-t/2,xR=x+t/2,y0=base,y1=base+FH;
- const p0=[xL,y0,z0],p1=[xR,y0,z0],p2=[xR,y0+1,z0],p3=[xL,y0+1,z0];
- const p4=[xL,y1,z1],p5=[xR,y1,z1],p6=[xR,y1+1,z1],p7=[xL,y1+1,z1];
- const P=[],quad=(a,b,c,d)=>P.push(...a,...b,...c,...a,...c,...d);
- quad(p0,p1,p5,p4);quad(p3,p7,p6,p2);quad(p0,p4,p7,p3);quad(p1,p2,p6,p5);quad(p0,p3,p2,p1);quad(p4,p5,p6,p7);
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();
- const wall=new T.Mesh(g,new T.MeshToonMaterial({color:0xd7d0df,side:T.DoubleSide}));wall.name='Continuous 1m Stair Parapet';wall.castShadow=false;wall.receiveShadow=true;parent.add(wall);
+ const base=st.l*FH,z0=STAIR.startZ,z1=z0-STAIR.run,t=.16,x=st.cx+st.openSide*(STAIR.width/2+t/2);
+ const wall=d(x,z0-STAIR.run/2, t, STAIR.run, 1.08, 0xd7d0df, FH/2, false);
+ wall.name='Flush-width stair side wall';
  const a=new T.Vector3(x,base+1.08,z0),b=new T.Vector3(x,base+FH+1.08,z1),v=b.clone().sub(a);
- const rail=new T.Mesh(new T.CylinderGeometry(.055,.055,v.length(),10),toon(0xc9833f));rail.name='Continuous Sloped Stair Handrail';rail.position.copy(a).add(b).multiplyScalar(.5);rail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());rail.castShadow=false;parent.add(rail);
- // Solid step-by-step collider follows the entire parapet, including when jumping.
- for(let i=0;i<STAIR.steps;i++){
-  const za=z0+i*STAIR.tread,zb=za+STAIR.tread,lo=base+i*STAIR.rise;
-  solids.push({x1:x-.09,x2:x+.09,z1:za,z2:zb,y0:lo,y1:lo+1.08,lv:st.l,rail:true});
- }
+ const rail=new T.Mesh(new T.CylinderGeometry(.055,.055,v.length(),8),toon(0xc9833f));rail.name='Stair handrail';rail.position.copy(a).add(b).multiplyScalar(.5);rail.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());rail.castShadow=false;parent.add(rail);
+ solids.push({x1:x-.09,x2:x+.09,z1:z1,z2:z0,y0:base,y1:base+FH+1.08,lv:st.l,rail:true});
 }
 function buildStraightStair(st){
- const base=st.l*FH,z0=STAIR.startZ,z1=z0+STAIR.run,landingZ=z1+STAIR.landing/2;
+ const base=st.l*FH,z0=STAIR.startZ,z1=z0-STAIR.run,landingZ=z1+STAIR.landing/2;
  LV=st.l;
  for(let i=0;i<STAIR.steps;i++){
-  const h=i*STAIR.rise+.12,z=z0+(i+.5)*STAIR.tread;
+  const h=i*STAIR.rise+.12,z=z0-(i+.5)*STAIR.tread;
   d(st.cx,z,STAIR.width,STAIR.tread,h,0xc9c3d6,-.12,false);
  }
- // Top tread and 1.5m flat landing finish exactly at the upper corridor elevation.
  LV=st.l+1;d(st.cx,landingZ,STAIR.width,STAIR.landing,.12,0xd8d1df,-.12,false);
+ LV=st.l;
+ // Flush closed soffit, exactly stair width; no wedge protrudes into the corridor.
+ const soffit=d(st.cx,z0-STAIR.run/2,STAIR.width,STAIR.run,.22,0xe9e1d3,FH/2-.18,false);soffit.name='Stair underside flush to flight width';
  addSlopedParapet(st,G[st.l]);
- // Guard the two sides and bottom edge of the upper-floor opening; leave the corridor end open.
+ LV=st.l+1;
+ // Opening guards stop before the arrival landing; the exit is completely open.
  const edge=STAIR.width/2+.08,railColor=0xd7d0df;
- for(const side of[-1,1]){
-  const gx=st.cx+side*edge;d(gx,z0+STAIR.run/2,.16,STAIR.run,1.0,railColor,0,false);
-  solids.push({x1:gx-.09,x2:gx+.09,z1:z0,z2:z1,y0:base+FH,y1:base+FH+1.08,lv:st.l+1,rail:true});
- }
- d(st.cx,z0,STAIR.width,.16,1.0,railColor,0,false);
- solids.push({x1:st.cx-STAIR.width/2,x2:st.cx+STAIR.width/2,z1:z0-.09,z2:z0+.09,y0:base+FH,y1:base+FH+1.08,lv:st.l+1,rail:true});
+ for(const side of[-1,1]){const gx=st.cx+side*edge;d(gx,z0-STAIR.run/2,.16,STAIR.run-.35,1.0,railColor,0,false);solids.push({x1:gx-.09,x2:gx+.09,z1:z1+.18,z2:z0,y0:base+FH,y1:base+FH+1.08,lv:st.l+1,rail:true});}
+ // Lower threshold and landing are flush with their respective slabs.
+ solids.push({x1:st.cx-STAIR.width/2,x2:st.cx+STAIR.width/2,z1:z0-.08,z2:z0+.08,y0:base,y1:base+.08,lv:st.l});
 }
 for(const st of STAIRS)buildStraightStair(st);
 
 // Roof access is a hinged door at the end of the second flat landing, never an open hatch.
 LV=2;{
- const st=STAIRS[1],x=st.cx,z=STAIR.startZ+STAIR.run+STAIR.landing+.35;
+ const st=STAIRS[1],x=st.cx,z=STAIR.startZ-STAIR.run+STAIR.landing+.35;
  d(x-.85,z,.7,.18,2.5,W,0,false);d(x+.85,z,.7,.18,2.5,W,0,false);d(x,z,1.0,.18,.22,W,2.28,false);
  const roofDoor=mesh(BG,0x9c6b4a,1.0,2.2,.09,x,2*FH+1.1,z,G[2]);
  const doorSolid={x1:x-.5,x2:x+.5,z1:z-.06,z2:z+.06,y0:2*FH,y1:2*FH+2.2,lv:2};roofDoor.s=doorSolid;solids.push(doorSolid);
@@ -452,7 +443,7 @@ const fc=document.createElement('canvas');fc.width=fc.height=256;const f=fc.getC
 for(let i=0;i<8;i++){f.fillStyle=['#dfb67c','#e6c08a','#d9ad72','#e2bb83'][(i*3)%4];f.fillRect(i*32,0,32,256);f.fillStyle='#b98d5c';f.fillRect(i*32,0,1,256);f.fillRect(i*32,(i*97)%256,32,1)}
 const ft=new T.CanvasTexture(fc);ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.anisotropy=4;
 const floorMat=new T.MeshPhongMaterial({map:ft,shininess:90,specular:0x776655,emissive:0x1c1208,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-for(const[x1,x2,z1,z2]of[[-6.85,6.85,-28.4,-12.2],[-1,6.85,-37.8,-28.4]]){const pg=new T.PlaneGeometry(x2-x1,z2-z1),uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/2.4,uv.getY(i)*(z2-z1)/2.4);const m=new T.Mesh(pg,floorMat);m.rotation.x=-PI/2;m.position.set((x1+x2)/2,.002,(z1+z2)/2);m.receiveShadow=true;G[0].add(m)}
+for(const[x1,x2,z1,z2]of[[-6.85,6.85,-28.4,-12.2],[-6.85,6.85,-37.8,-28.4]]){const pg=new T.PlaneGeometry(x2-x1,z2-z1),uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/2.4,uv.getY(i)*(z2-z1)/2.4);const m=new T.Mesh(pg,floorMat);m.rotation.x=-PI/2;m.position.set((x1+x2)/2,.002,(z1+z2)/2);m.receiveShadow=true;G[0].add(m)}
 // sunlight from the far windows
 const lc=document.createElement('canvas');lc.width=lc.height=128;const l=lc.getContext('2d'),gr=l.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,245,205,.75)');gr.addColorStop(1,'rgba(255,245,205,0)');l.fillStyle=gr;for(const x of[4,46,88])l.fillRect(x,0,36,128);
 const sun3=new T.Mesh(new T.PlaneGeometry(6,12),new T.MeshBasicMaterial({map:new T.CanvasTexture(lc),transparent:true,depthWrite:false}));sun3.rotation.x=-PI/2;sun3.position.set(2.6,.008,-31.6);G[0].add(sun3);
@@ -847,10 +838,10 @@ let campusRoot=null,campusFacade=null,campusOutdoor=null,campusPetals=null,ceili
 ceilingGroup=new T.Group();ceilingGroup.name='Interior Ceilings';scene.add(ceilingGroup);
 {const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#e9e1d3';g.fillRect(0,0,64,64);g.strokeStyle='#c5b9a8';g.lineWidth=3;g.strokeRect(0,0,64,64);
 const U=4.2,V=FH+4.2,CE=[[4.99,-3.05,3.05,-22,-12.2],[U,-19.8,-3.05,-28.3,-12.2],[U,3.05,19.8,-28.3,-12.2],[U,-3.05,3.05,-28.3,-22],[V,-19.8,4,-28.3,-12.2],[V,7,19.8,-28.3,-12.2],[V,4,7,-26.8,-12.2]];
-for(const[y,cx]of[[U,STAIRS[0].cx],[V,STAIRS[1].cx]]){const a=cx-1.5,b=cx+1.5,z0=STAIR.startZ,z1=z0+STAIR.run,openEnd=y===V?z1+STAIR.landing:z1;for(const q of[[-19.8,a,-37.8,openEnd],[b,19.8,-37.8,openEnd],[a,b,-37.8,z0]])CE.push([y,...q]);}
+for(const[y,cx]of[[U,STAIRS[0].cx],[V,STAIRS[1].cx]]){const a=cx-1.5,b=cx+1.5,z0=STAIR.startZ,z1=z0-STAIR.run,openEnd=z0;for(const q of[[-19.8,a,-37.8,openEnd],[b,19.8,-37.8,openEnd]])CE.push([y,...q]);}
 for(const[y,x1,x2,z1,z2]of CE){const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Interior Ceiling Panel';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
 // Closed overhead canopy at the roof access prevents sky visibility from the upper flight.
-{const st=STAIRS[1],x1=st.cx-1.65,x2=st.cx+1.65,z1=STAIR.startZ-.8,z2=STAIR.startZ+STAIR.run+STAIR.landing+.55,y=2*FH+3.35;const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Roof Stair Access Ceiling';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
+{const st=STAIRS[1],x1=st.cx-1.65,x2=st.cx+1.65,z1=STAIR.startZ-STAIR.run-STAIR.landing-.55,z2=STAIR.startZ+.8,y=2*FH+3.35;const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Roof Stair Access Ceiling';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
 // Camera-only floor bounds preserve the opening while preventing camera passage through slabs.
 function addCameraFloor(y,x1,x2,z1,z2){cameraBlockers.push({x1,x2,z1,z2,y0:y-.07,y1:y+.07});}
 addCameraFloor(0,-19.8,19.8,-37.8,-12.2);
@@ -1250,7 +1241,7 @@ n.s.visible=true}}
 let fx=px,fy=py,fz=pz,raf=0,safeFloorY=0;if(S.stage>=4)evening();
 const GP={x:0,z:0,y:0},ROOMS=['classroom','cafeteria','rooftop'],FRN=Object.keys(FR),gpt=(x,z,y=0)=>(GP.x=x,GP.z=z,GP.y=y,GP),seenNot=r=>!S.seen.includes(r),metNot=n=>!S.met.includes(n);
 function goal(){const s=S.stage;if(s==0)return gpt(0,-12.5);if(s==1){if(!S.aiko)return aikoRoot.position;const r=ROOMS.find(seenNot);return r=='classroom'?gpt(-14,-17):r=='cafeteria'?gpt(14,-17):r?gpt(0,-20,2*FH):null}if(s==2){const n=FRN.find(metNot);return n?gpt(FR[n][1]*(n=='Mika'?0:1)+(n=='Mika'?-6:0),FR[n][2],n=='Mika'?2*FH:0):null}return s==3?gpt(-16,-17):s==4?gpt(-36,30):null}
-function arrow(){const el=$('arrow');let g=goal();if(!g||busy||cine){el.hidden=true;return}if(g.y-py>2){const st=STAIRS[py<FH-1?0:1];g=gpt(st.cx,STAIR.startZ-.25)}else if(py-g.y>2){const st=STAIRS[py>FH+1?1:0];g=gpt(st.cx,STAIR.startZ+STAIR.run+STAIR.landing-.15)}else if(Math.hypot(g.x-px,g.z-pz)<3.5){el.hidden=true;return}const dx=g.x-px,dz=g.z-pz,c=Math.cos(yaw),n=Math.sin(yaw),a=Math.atan2(dx*c-dz*n,-(dx*n+dz*c));el.hidden=false;el.style.transform=`translate(${Math.sin(a)*90}px,${-Math.cos(a)*90}px) rotate(${a}rad)`}
+function arrow(){const el=$('arrow');let g=goal();if(!g||busy||cine){el.hidden=true;return}if(g.y-py>2){const st=STAIRS[py<FH-1?0:1];g=gpt(st.cx,STAIR.startZ+.25)}else if(py-g.y>2){const st=STAIRS[py>FH+1?1:0];g=gpt(st.cx,STAIR.startZ-STAIR.run-STAIR.landing-.15)}else if(Math.hypot(g.x-px,g.z-pz)<3.5){el.hidden=true;return}const dx=g.x-px,dz=g.z-pz,c=Math.cos(yaw),n=Math.sin(yaw),a=Math.atan2(dx*c-dz*n,-(dx*n+dz*c));el.hidden=false;el.style.transform=`translate(${Math.sin(a)*90}px,${-Math.cos(a)*90}px) rotate(${a}rad)`}
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){last=performance.now();raf=requestAnimationFrame(loop)}});
 // only one action exists at a time: the previous one stops completely before the next starts
 function setHaruAction(n){if(n===haruAction)return;haruAction=n;phase=0}
@@ -1258,19 +1249,19 @@ function stair(cx,base){
  const st=STAIRS.find(q=>Math.abs(q.cx-cx)<.01&&Math.abs(q.l*FH-base)<.01);if(!st)return null;
  if(px<cx-STAIR.width/2||px>cx+STAIR.width/2)return null;
  if(py<base-.7||py>base+FH+1.0)return null;
- const z0=STAIR.startZ,z1=z0+STAIR.run;
- if(pz>=z0&&pz<=z1)return stairY(st,pz);
+ const z0=STAIR.startZ,z1=z0-STAIR.run;
+ if(pz<=z0&&pz>=z1)return stairY(st,pz);
  if(pz>z1&&pz<=z1+STAIR.landing&&py>=base+FH-.7)return base+FH;
  return null;
 }
-function stairRegion(st,x=px,z=pz,y=py){const base=st.l*FH,z1=STAIR.startZ+STAIR.run,topLanding=z>z1;return Math.abs(x-st.cx)<=STAIR.width/2+.55&&z>=STAIR.startZ-.55&&z<=z1+STAIR.landing+.45&&y>=base-.7&&y<=base+FH+2.0&&(!topLanding||y>=base+FH-.7);}
+function stairRegion(st,x=px,z=pz,y=py){const base=st.l*FH,z1=STAIR.startZ-STAIR.run,topLanding=z>z1;return Math.abs(x-st.cx)<=STAIR.width/2+.55&&z<=STAIR.startZ+.55&&z>=z1-.45&&z<=z1+STAIR.landing+.45&&y>=base-.7&&y<=base+FH+2.0&&(!topLanding||y>=base+FH-.7);}
 function currentStair(x=px,z=pz,y=py){return STAIRS.find(st=>stairRegion(st,x,z,y))||null;}
 function floorAt(){let f=0;for(const s of solids)if(!s.open&&!s.rail&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.65)f=Math.max(f,s.y1);for(const st of STAIRS){const h=stair(st.cx,st.l*FH);if(h!==null)f=Math.max(f,h)}return f}
 let sceneStatsTimer=0,sceneStatsLogged=false;
 function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
 function logSceneBuilderStats(){const rows={};let total=0,visible=0,instances=0;scene.traverse(o=>{if(!o.isMesh)return;total++;let shown=true,a=o;while(a){shown=shown&&a.visible;a=a.parent}if(shown)visible++;if(o.isInstancedMesh)instances++;a=o;while(a.parent&&a.parent!==scene)a=a.parent;const key=a.name||a.type||'Scene Root';(rows[key]||(rows[key]={meshes:0,visible:0,instances:0})).meshes++;if(shown)rows[key].visible++;if(o.isInstancedMesh)rows[key].instances++});console.log('[Kurohama] Scene meshes:',total,'visible:',visible,'instanced meshes:',instances,'box buckets:',boxBucketCount);console.table(rows)}
-function loop(t){raf=requestAnimationFrame(loop);const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt;if(renderMode==='Smooth'){accumulator+=Math.min(el/1000,.1);if(accumulator+1e-6<FIXED_STEP)return;accumulator-=FIXED_STEP;if(accumulator>FIXED_STEP*2)accumulator=0;dt=FIXED_STEP}else{accumulator=0;dt=smoothedDt}
-fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;if(!document.hidden&&fpsElapsed<1500&&++warm>5){lowSec=fps<35?lowSec+1:0;if(lowSec>=2&&PR>PRMIN){PR=Math.max(PRMIN,Math.round((PR-.05)*100)/100);ren.setPixelRatio(PR);size();lowSec=0}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+ren.info.render.calls+' calls · '+Math.round(ren.info.render.triangles/1000)+'k tri · '+renderMode;}
+function loop(t){raf=requestAnimationFrame(loop);const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt=rawDt;accumulator=0;
+fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;rafHz=fps;if(!document.hidden&&fpsElapsed<1500){warm++;if(fps<55&&PR>PRMIN){lowSec++;if(lowSec>=1){PR=Math.max(PRMIN,Math.round((PR-.05)*100)/100);ren.setPixelRatio(PR);size();lowSec=0}}else if(fps>90&&PR<PRMAX){PR=Math.min(PRMAX,Math.round((PR+.05)*100)/100);ren.setPixelRatio(PR);size();lowSec=0}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(renderFps||fps)+' FPS · '+PR.toFixed(2)+'x';}
 let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(x,z);if(m>1){x/=m;z/=m;m=1}if(busy)m=0;
 const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
@@ -1300,18 +1291,18 @@ near=null;let best=2.8;for(const a of acts){const q=a.p?a.p.g.position:a,d=Math.
 $('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textContent!==l)$('act').textContent=l}
 
 if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}const k=1-Math.exp(-12*dt);if(Math.hypot(px-fx,py-fy,pz-fz)>3){fx=px;fy=py;fz=pz}fx+=(px-fx)*k;fy+=(py-fy)*k;fz+=(pz-fz)*k;
-const hy=py+1.4,camTargetD=currentStair()?2.8:4.5,flat=camTargetD*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+camTargetD*Math.sin(pitch),cz=fz+c*flat;
-const hole=STAIRS.some(st=>Math.abs(cx-st.cx)<STAIR.width/2+1.0&&cz<STAIR.startZ+STAIR.run+.15&&cz>STAIR.startZ-.45&&py>=st.l*FH-.4&&py<(st.l+1)*FH+.4);capY+=((!inside?30:hole?py+3.8:py<FH-.4?(Math.abs(px)<3&&pz>-22?4.7:3.95):py<2*FH-.4?FH+3.95:2*FH+3.0)-capY)*Math.min(1,dt*9);cy=Math.min(cy,capY);if(py>2*FH-.4&&currentStair())cy=Math.min(cy,2*FH+3.1);
+const hy=py+1.4,camTargetD=currentStair()?2.8:4.5,flat=camTargetD*Math.cos(pitch);let cx=fx+s*flat,cy=fy+(currentStair()?2.15:1.43)+camTargetD*Math.sin(pitch),cz=fz+c*flat;
+const hole=STAIRS.some(st=>Math.abs(cx-st.cx)<STAIR.width/2+1.0&&cz>STAIR.startZ-STAIR.run-STAIR.landing-.15&&cz<STAIR.startZ+.45&&py>=st.l*FH-.4&&py<(st.l+1)*FH+.4);capY+=((!inside?30:hole?py+3.8:py<FH-.4?(Math.abs(px)<3&&pz>-22?4.7:3.95):py<2*FH-.4?FH+3.95:2*FH+3.0)-capY)*Math.min(1,dt*9);cy=Math.min(cy,capY);if(py>2*FH-.4&&currentStair())cy=Math.min(cy,2*FH+3.1);
 const hall=Math.abs(px)<HALL.x&&pz<HALL.z2&&pz>HALL.z1&&py<3;if(hall&&cz<HALL.z2)cx=Math.max(-2.7,Math.min(2.7,cx));
-const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.48,len*t1-.48):len;
+const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.5,len*t1-.5):len;
 camD=got<camD?got:Math.min(got,camD+(got-camD)*(1-Math.exp(-4*dt)));const q=Math.min(1,camD/len),ox2=cx-px,oy2=cy-hy,oz2=cz-pz;
 cam.position.set(px+ox2*q,hy+oy2*q,pz+oz2*q);hero.visible=camD>.7;
 if(camD<1)cam.lookAt(cam.position.x-ox2,cam.position.y-oy2,cam.position.z-oz2);else cam.lookAt(fx,fy+1.4,fz)}
 cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=Math.round(px/u)*u,sz=Math.round(pz/u)*u;sun.position.set(sx-10,py+22,sz+12);sun.target.position.set(sx,py,sz)}
 shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}paintSky();{const inB=Math.abs(px)<24&&pz<-10.75&&pz>-38,roof=py>2*FH-.6&&!(px>1&&px<6.5&&pz<-28),out=!inB||roof;if(out!==sun.castShadow){sun.castShadow=out;shadowDirty=out}}if(sun.castShadow&&shadowDirty){nearShadows();ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
 cullFloors();
-if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);sceneStatsTimer+=dt;if(!sceneStatsLogged&&sceneStatsTimer>2.5){sceneStatsLogged=true;logSceneBuilderStats()}if((tick+=dt)>3){tick=0;save()}ren.render(scene,cam)}
-let fpsOn=false;const fpsEl=document.createElement('button');fpsEl.textContent='FPS';fpsEl.style.cssText='position:absolute;right:8px;top:178px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'… FPS':'FPS'};w.appendChild(fpsEl);const modeEl=document.createElement('button');modeEl.textContent='Smooth';modeEl.style.cssText='position:absolute;right:8px;top:212px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';modeEl.onclick=()=>{renderMode=renderMode==='Smooth'?'High':'Smooth';modeEl.textContent=renderMode;accumulator=0;last=performance.now()};w.appendChild(modeEl);
+if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);sceneStatsTimer+=dt;if(!sceneStatsLogged&&sceneStatsTimer>2.5){sceneStatsLogged=true;logSceneBuilderStats()}if((tick+=dt)>3){tick=0;save()}{const pace=(rafHz>=65&&rafHz<=110)?(t-lastRender>=16.2):(t-lastRender>=0);if(pace){ren.render(scene,cam);lastRender=t;renderCount++}if(t-renderGate>=1000){renderFps=renderCount*1000/Math.max(1,t-renderGate);renderCount=0;renderGate=t}}}
+let fpsOn=false;const fpsEl=document.createElement('button');fpsEl.textContent='FPS';fpsEl.style.cssText='position:absolute;right:8px;top:178px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'Measuring…':'FPS'};w.appendChild(fpsEl);const modeEl=document.createElement('button');modeEl.textContent='Adaptive';modeEl.style.cssText='position:absolute;right:8px;top:212px;z-index:9;min-height:28px;padding:3px 9px;border-radius:9px;border:1px solid #ffffff55;background:#171b2bd9;color:#fff;font:bold 11px sans-serif';modeEl.onclick=()=>{renderMode=renderMode==='Adaptive'?'Native':'Adaptive';modeEl.textContent=renderMode;last=performance.now()};w.appendChild(modeEl);
 let sid,lid,lx,ly;const st=$('stick');
 const zn=$('zone');let jx,jy;
 function joy(e){const x=(e.clientX-jx)/56,y=(e.clientY-jy)/56,m=Math.hypot(x,y),k=m<.12?0:Math.min(1,(m-.12)/.78)/m;move.x=x*k;move.y=y*k;const c=56/Math.max(1,m);$('nub').style.transform=`translate(${x*c}px,${y*c}px)`}
