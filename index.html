@@ -146,9 +146,9 @@ function slide(x,z,name,o={}){const lv=o.lv??LV,y=lv*FH,w=o.w??2.4,h=o.h??2.4,ax
  const a=(ax?1:-1)*dir*95*Math.PI/180,hx=ax?x:x-w/2,hz=ax?z-w/2:z,r=(ax?-Math.PI/2:0)+a,ex=hx+Math.cos(r)*w,ez=hz-Math.sin(r)*w;
  const closed={x1:ax?x-.12:x-w/2,x2:ax?x+.12:x+w/2,z1:ax?z-w/2:z-.12,z2:ax?z+w/2:z+.12,y0:y,y1:y+h,lv,open:false};
  const panel={x1:Math.min(hx,ex)-.03,x2:Math.max(hx,ex)+.03,z1:Math.min(hz,ez)-.03,z2:Math.max(hz,ez)+.03,y0:y,y1:y+h,lv,open:true};
- solids.push(closed,panel);const state={open:false};DOORS.push({state,hinge,a,closed,panel,t:0});
+ solids.push(closed,panel);const state={open:false};DOORS.push({state,hinge,a,closed,panel,t:0,w,h,want:ax?-dir:dir});
  acts.push({x,z,y,label:()=>state.open?'Close door':'Open '+name,go(){state.open=!state.open;beep(180,.15,.1)}})}
-function tickDoors(dt){for(const q of DOORS){const to=q.state.open?1:0;if(q.t===to)continue;q.t=Math.max(0,Math.min(1,q.t+(to?dt:-dt)/.4));q.hinge.rotation.y=q.a*q.t*q.t*(3-2*q.t);if(q.t===to){q.closed.open=!!to;q.panel.open=!to;markShadowDirty()}}}
+function tickDoors(dt){for(const q of DOORS){const to=q.state.open?1:0;if(q.t===to)continue;q.t=Math.max(0,Math.min(1,q.t+(to?dt:-dt)/.5));q.hinge.rotation.y=q.a*q.t*q.t*(3-2*q.t);if(q.t===to){q.closed.open=!!to;q.panel.open=!to;markShadowDirty()}}}
 // corridor wall with sliding door and windows, from a to b
 function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,0x6f9993);d(m,z,w,.1,2.2,GL,1);d(m,z,w,.3,2.05,W,3.2);for(let x=l;x<=r;x+=2.2)d(x,z,.12,.34,2.2,DK,1,false)}d(dx,z,2.4,.3,2.85,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
 function lights(){}
@@ -268,11 +268,18 @@ function addSlopedParapet(st,parent){
  const side=(pts,c,x,w)=>{const sh=new T.Shape(pts.map(p=>new T.Vector2(p[0],p[1])));add(new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false}),c,x-w/2,base,z0).rotation.y=Math.PI/2};
  const tube=(a,b,r)=>{const v=b.clone().sub(a),m=add(new T.CylinderGeometry(r,r,v.length(),8),0xc9833f,0,0,0);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())};
  for(const k of[-1,1]){const x=st.cx+k*(STAIR.width/2+.08);
-  side([[0,0],[L,0],[L,FH+.95],[0,.95]],W,x,.16);side([[0,0],[L,0],[L,.14],[0,.14]],0x6f9993,x,.19);
-  const a=V(x,base+.93,z0),b=V(x,base+FH+.93,z1);tube(a,b,.05);
-  for(const p of[a,b])add(new T.SphereGeometry(.07,8,6),0xc9833f,p.x,p.y,p.z);
-  for(let u=0;u<=L;u+=2){const y=base+u/L*FH;tube(V(x,y+.86,z0-u),V(x,y+.93,z0-u),.03)}
-  solids.push({x1:x-.08,x2:x+.08,z1:z1,z2:z0,y0:base,y1:base+FH+1.08,lv:st.l,rail:true})}
+  const band=(lo,hi,c,wd)=>side([[0,lo],[L,FH+lo],[L,FH+hi],[0,hi]],c,x,wd);
+  side([[0,0],[L,0],[L,FH+.7],[0,.7]],W,x,.16);band(0,.12,0x4a3a48,.2);band(.12,.42,0x6f9993,.18);band(.7,.76,0x6b4630,.22);
+  const a=V(x,base+.9,z0),b=V(x,base+FH+.9,z1);tube(a,b,.045);
+  const post=(px_,y,z,h)=>{add(new T.BoxGeometry(.13,h,.13),0x6b4630,px_,y+h/2,z);add(new T.BoxGeometry(.18,.06,.18),0x4a3022,px_,y+h+.03,z)};
+  post(x,base,z0,.94);post(x,base+FH,z1,.94);
+  for(let u=2;u<L;u+=2){const y=base+u/L*FH;tube(V(x,y+.74,z0-u),V(x,y+.9,z0-u),.03)}
+  solids.push({x1:x-.08,x2:x+.08,z1:z1,z2:z0,y0:base,y1:base+FH+1,lv:st.l,rail:true});
+  if(k===Math.sign(st.cx)){const zb=z1-STAIR.landing+.08;post(x,base+FH,zb,.94);tube(V(x,base+FH+.9,z1),V(x,base+FH+.9,zb),.045);tube(V(x,base+FH+.5,z1),V(x,base+FH+.5,zb),.03);
+   solids.push({x1:x-.08,x2:x+.08,z1:zb,z2:z1,y0:base+FH,y1:base+FH+1,lv:st.l+1,rail:true})}}
+ const tread=new T.InstancedMesh(BG,toon(0xa79fb5),STAIR.steps-1),q=new T.Object3D();
+ for(let i=1;i<STAIR.steps;i++){q.position.set(st.cx,base+i*STAIR.rise+.003,z0-(i+.5)*STAIR.tread);q.scale.set(STAIR.width,.006,STAIR.tread);q.updateMatrix();tread.setMatrixAt(i-1,q.matrix)}
+ tread.frustumCulled=false;tread.userData.well=1;parent.add(tread);
  const nose=new T.InstancedMesh(BG,toon(0x6b6078),STAIR.steps),o=new T.Object3D();
  for(let i=1;i<=STAIR.steps;i++){o.position.set(st.cx,base+i*STAIR.rise-.015,z0-i*STAIR.tread-.02);o.scale.set(STAIR.width,.045,.07);o.updateMatrix();nose.setMatrixAt(i-1,o.matrix)}
  nose.frustumCulled=false;nose.userData.well=1;parent.add(nose);
@@ -454,11 +461,11 @@ for(const k in bk)if(k.startsWith('0|'))bk[k]=bk[k].filter(([x,y,z,w,h])=>!(Math
 const fc=document.createElement('canvas');fc.width=fc.height=256;const f=fc.getContext('2d');
 for(let i=0;i<8;i++){f.fillStyle=['#dfb67c','#e6c08a','#d9ad72','#e2bb83'][(i*3)%4];f.fillRect(i*32,0,32,256);f.fillStyle='#b98d5c';f.fillRect(i*32,0,1,256);f.fillRect(i*32,(i*97)%256,32,1)}
 const ft=new T.CanvasTexture(fc);ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.anisotropy=4;
-const floorMat=new T.MeshPhongMaterial({map:ft,shininess:90,specular:0x776655,emissive:0x1c1208,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ft.encoding=T.sRGBEncoding;const floorMat=new T.MeshBasicMaterial({map:ft,color:0xeadccb,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 for(const[x1,x2,z1,z2]of[[-6.85,6.85,-28.4,-12.2],[-6.85,6.85,-37.8,-28.4]]){const pg=new T.PlaneGeometry(x2-x1,z2-z1),uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/2.4,uv.getY(i)*(z2-z1)/2.4);const m=new T.Mesh(pg,floorMat);m.rotation.x=-PI/2;m.position.set((x1+x2)/2,.002,(z1+z2)/2);m.receiveShadow=true;G[0].add(m)}
 // sunlight from the far windows
 const lc=document.createElement('canvas');lc.width=lc.height=128;const l=lc.getContext('2d'),gr=l.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,245,205,.75)');gr.addColorStop(1,'rgba(255,245,205,0)');l.fillStyle=gr;for(const x of[4,46,88])l.fillRect(x,0,36,128);
-const sun3=new T.Mesh(new T.PlaneGeometry(6,12),new T.MeshBasicMaterial({map:new T.CanvasTexture(lc),transparent:true,depthWrite:false}));sun3.rotation.x=-PI/2;sun3.position.set(2.6,.008,-31.6);G[0].add(sun3);
+const sun3=new T.Mesh(new T.PlaneGeometry(6,12),new T.MeshBasicMaterial({map:new T.CanvasTexture(lc),transparent:true,depthWrite:false}));sun3.rotation.x=-PI/2;sun3.position.set(2.6,.008,-31.6);sun3.visible=false;sun3.userData.off=1;G[0].add(sun3);
 // warm light just inside the entrance
 const warm=new T.PointLight(0xffc98a,1.1,13,1);warm.position.set(0,4.2,-15);scene.add(warm);
 
@@ -1213,7 +1220,7 @@ function cullFloors(){
  lobbyView(!ins&&Math.abs(px)<22&&pz>=-10.75&&pz<22);
  for(let l=0;l<G.length;l++){const own=l===activeFloor;
   G[l].visible=ins&&(own||(well&&Math.abs(l-activeFloor)===1));
-  for(const child of G[l].children){const u=child.userData,c=u.cullCell;child.visible=own?!u.clone&&(!c||Math.hypot(px-c.x,pz-c.z)<=29):!!u.well}
+  for(const child of G[l].children){const u=child.userData,c=u.cullCell;child.visible=u.off?false:own?!u.clone&&(!c||Math.hypot(px-c.x,pz-c.z)<=29):!!u.well}
  }
  if(exteriorShell)exteriorShell.visible=true;
  if(campusFacade)campusFacade.visible=true;
@@ -1332,10 +1339,6 @@ $('rst').onclick=()=>{if(busy)return;say('','Restart Chapter 1 and erase saved p
 onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key=='e')act()};onkeyup=e=>keys[e.key.toLowerCase()]=false;oncontextmenu=e=>e.preventDefault();
 if(!S.stage)say('','Kurohama: The Hollow Curse. Chapter 1. Your first day, Haru. Two-thumb controls: left thumb moves with the joystick; right thumb swipes to turn the camera and taps the action, jump and sprint buttons.');
 // --- straight stair flights use continuous sloped parapets and upper-floor guards ---
-// upper-floor plank seams and colour variation
-const pc=document.createElement('canvas');pc.width=pc.height=256;const p=pc.getContext('2d');for(let n=0;n<8;n++){p.fillStyle=['#8a4b1e22','#ffe0a018','#5c2c1028','#00000000'][(n*3)%4];p.fillRect(n*32,0,32,256);p.fillStyle='#4a281466';p.fillRect(n*32,0,2,256);p.fillRect(n*32,(n*97)%256,32,2)}
-for(const[x1,x2,z1,z2]of[[-19.8,19.8,-28,-12.2],[-19.8,-7,-37.8,-28],[-4,4,-37.8,-28],[7,19.8,-37.8,-28]]){const tx=new T.CanvasTexture(pc);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;tx.repeat.set((x2-x1)/2.4,(z2-z1)/2.4);
- const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.rotation.x=-PI/2;m.position.set((x1+x2)/2,FH+.008,(z1+z2)/2);m.userData.noCast=1;G[1].add(m)}
 // saturation and warm sun
 {const seen=new Set(),h={};scene.traverse(o=>{for(const m of[].concat(o.material||[])){if(seen.has(m)||!m.color)continue;seen.add(m);m.color.getHSL(h);if(h.s>.06)m.color.offsetHSL(0,.07,0)}})}
 sun.color.set(0xffcf94);sun.intensity=1.42;hemi.intensity=.5;
@@ -5046,7 +5049,7 @@ const timer=setTimeout(()=>fail('timeout'),20000);
 try{
 const manager=new T.LoadingManager();
 manager.setURLModifier(url=>url.replace(/Textures\/colormap\.png$/i,'colormap.png'));
-new T.GLTFLoader(manager).load('door.glb',gltf=>{
+const onDoor=gltf=>{
  if(finished)return;
  try{
   const src=gltf.scene;
@@ -5079,21 +5082,17 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
   };
   const block=(group,color,x,y,z,w,h,dp)=>{const m=new T.Mesh(BG,toon(color));m.scale.set(w,h,dp);m.position.set(x,y,z);group.add(m)};
 
-  // ----- classroom darwaze -----
-  const rooms=[].filter((v,i,a)=>v&&a.indexOf(v)===i).map(old=>{
-   const s=old.s,axis=s.axis||'z',x=(s.x1+s.x2)/2,z=(s.z1+s.z2)/2,y=s.y0,half=axis==='x'?(s.z2-s.z1)/2:(s.x2-s.x1)/2;
-   const g=new T.Group();g.position.set(x,y,z);if(axis==='x')g.rotation.y=PI/2;
-   const d1=leaf(1,2.1,false,s);g.add(d1);
-   // patla 6cm halka brown frame
-   for(const k of[-.53,.53])block(g,0xc99a66,k,1.08,0,.06,2.16,.32);
-   block(g,0xc99a66,0,2.13,0,1,.06,.32);
-   // bachi jagah deewar ke rang se
-   const side=half-.56;
-   for(const k of[-1,1])block(g,W,k*(.56+side/2),1.2,0,Math.max(.02,side),2.4,.3);
-   block(g,W,0,2.28,0,1.12,.24,.3);
-   return{old,s,x,z,y,half,axis,g};
-  });
-
+  // classroom doors: model (with its own frame and clip) replaces the box door
+  const rooms=DOORS.map(q=>{const root=q.hinge.parent,old=[...root.children],g=leaf(q.w,q.h,false,q.state);root.add(g);
+   const mv=movers[movers.length-1];mv.action.timeScale=1;mv.action.play();
+   const names=new Set(clip.tracks.map(t=>T.PropertyBinding.parseTrackName(t.name).nodeName)),parts=[];
+   g.traverse(o=>{o.s=1;if(names.has(o.name))parts.push(o)});
+   const bounds=()=>{g.updateMatrixWorld(true);const b=new T.Box3();for(const p of parts)b.union(new T.Box3().setFromObject(p));return b};
+   mv.mixer.setTime(0);const a=root.worldToLocal(bounds().getCenter(new T.Vector3()));
+   mv.mixer.setTime(clip.duration*.999);const e=root.worldToLocal(bounds().getCenter(new T.Vector3()));
+   if((e.z-a.z)*q.want<0)g.rotation.y=Math.PI;
+   const b=bounds();mv.action.stop();mv.dur=clip.duration/.5;
+   return{q,g,old,b}});
   // ----- main entrance double gate -----
   // gate ke palle me model ki sthir chaukhat (beech ka khamba) nahi chahiye
   const moving=new Set(clip.tracks.map(t=>T.PropertyBinding.parseTrackName(t.name).nodeName));
@@ -5123,16 +5122,10 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
   block(front,0xc99a66,0,2.43,0,2.4,.06,.66);
 
   // ----- yahan tak sab safal: ab purana hatao -----
-  for(const r of rooms){
-   r.g.userData.dyn=1;G[r.s.lv].add(r.g);r.old.visible=false;
-   if(r.axis==='x'){
-    solids.push({x1:r.s.x1,x2:r.s.x2,z1:r.z-r.half,z2:r.z-.5,y0:r.y,y1:r.y+2.4,lv:r.s.lv},{x1:r.s.x1,x2:r.s.x2,z1:r.z+.5,z2:r.z+r.half,y0:r.y,y1:r.y+2.4,lv:r.s.lv});
-    r.s.z1=r.z-.5;r.s.z2=r.z+.5;
-   }else{
-    solids.push({x1:r.x-r.half,x2:r.x-.5,z1:r.s.z1,z2:r.s.z2,y0:r.y,y1:r.y+2.4,lv:r.s.lv},{x1:r.x+.5,x2:r.x+r.half,z1:r.s.z1,z2:r.s.z2,y0:r.y,y1:r.y+2.4,lv:r.s.lv});
-    r.s.x1=r.x-.5;r.s.x2=r.x+.5;
-   }
-  }
+  for(const r of rooms){for(const o of r.old)o.visible=false;
+   if(!r.b.isEmpty())Object.assign(r.q.panel,{x1:r.b.min.x,x2:r.b.max.x,z1:r.b.min.z,z2:r.b.max.z})}
+  console.log('Door model: replaced',rooms.length,'doors');
+  {const t=document.createElement('div');t.textContent='Door model loaded: '+rooms.length+' doors replaced';t.style.cssText=note.style.cssText;document.body.appendChild(t);setTimeout(()=>t.remove(),6000)}
   // purane entrance darwaze ke dikhne wale tukde chhupao (x, z)
   const OLD=[[.9,-11.79],[.9,-11.73],[.9,-11.67],[.79,-10.92],[.13,-10.8],[0,-10.82]];
   const mat=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
@@ -5149,14 +5142,16 @@ new T.GLTFLoader(manager).load('door.glb',gltf=>{
    const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
    for(const d of movers){
     const open=!!d.solid.open;
-    if(open!==d.open){d.open=open;d.action.paused=false;d.action.timeScale=open?1:-1;d.action.play()}
+    if(open!==d.open){d.open=open;d.action.paused=false;d.action.timeScale=(open?1:-1)*(d.dur||clip.duration/.5);d.action.play()}
     d.mixer.update(dt);
    }
   };
   requestAnimationFrame(tick);
   finished=true;window.doorsDone=performance.now();clearTimeout(timer);note.remove();
  }catch(e){fail(e)}
-},undefined,fail);
+};
+const byRoot=why=>{console.warn('assets/door.glb failed:',why);new T.GLTFLoader(manager).load('door.glb',onDoor,undefined,fail)};
+try{new T.GLTFLoader(manager).parse(bytes('__ASSET_13__'),'',onDoor,byRoot)}catch(e){byRoot(e)}
 }catch(e){fail(e)}
 })();
 </script>
@@ -5537,7 +5532,7 @@ camBoxes=null;
 const wood=floorMat;
 const floor=(x,y,z,w,dp,g)=>{const m=new T.Mesh(new T.PlaneGeometry(w,dp),wood);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.userData.well=1;g.add(m)};
 floor(0,.0015,-25,48,26,G[0]);
-const slab=(y,c,x1,x2,z1,z2,g,lv)=>{const m=mesh(BG,c,x2-x1,.12,z2-z1,(x1+x2)/2,y-.066,(z1+z2)/2,g);m.s=1;m.userData.well=1;solids.push({x1,x2,z1,z2,y0:y-.126,y1:y-.006,lv})};
+const slab=(y,c,x1,x2,z1,z2,g,lv)=>{const m=mesh(BG,c,x2-x1,.12,z2-z1,(x1+x2)/2,y-.066,(z1+z2)/2,g);m.s=1;m.userData.well=1;solids.push({x1,x2,z1,z2,y0:y-.126,y1:y-.006,lv});if(lv===1){const pg=new T.PlaneGeometry(x2-x1,z2-z1),uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/2.4,uv.getY(i)*(z2-z1)/2.4);const p=new T.Mesh(pg,floorMat);p.rotation.x=-Math.PI/2;p.position.set((x1+x2)/2,y-.003,(z1+z2)/2);p.userData.well=1;g.add(p)}};
 for(const[l,cx,c]of[[1,STAIRS[0].cx,0xdfb67c],[2,STAIRS[1].cx,0xe1cda9]]){const a=cx-1.2,b=cx+1.2,y=l*FH;for(const q of[[-19.8,a,-37.8,-12.2],[b,19.8,-37.8,-12.2],[a,b,-28.3,-12.2],[a,b,-37.8,-35.8]])slab(y,c,...q,G[l],l)}
 for(const x of[-5.5,5.5])if(x>0)floor(x,FH+.003,-27.55,2.4,1.5,G[1]);for(const st of STAIRS){const b=st.l*FH;floor(st.cx,b+.004,STAIR.startZ+.75,2.4,1.5,G[st.l]);floor(st.cx,b+FH+.004,STAIR.startZ-STAIR.run-STAIR.landing/2,2.4,STAIR.landing,G[st.l+1])}
 G.forEach(g=>{for(const o of[...g.children]){if(!o.isInstancedMesh||!o.userData.cullCell)continue;const keep=[],m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),k=new T.Vector3();
@@ -5557,7 +5552,7 @@ arrow=()=>{let g=goal();if(!g||busy||cine){el.hidden=true;return}
 })();</script>
 <script>
 (async()=>{
-  const map={"__ASSET_0__":"assets/model-0.glb","__ASSET_1__":"assets/model-1.glb","__ASSET_2__":"assets/model-2.glb","__ASSET_3__":"assets/model-3.glb","__ASSET_4__":"assets/model-4.glb","__ASSET_5__":"assets/model-5.glb","__ASSET_6__":"assets/model-6.glb","__ASSET_7__":"assets/model-7.glb","__ASSET_8__":"assets/sup.glb","__ASSET_9__":"assets/npc_glb.glb","__ASSET_10__":"assets/shoe-locker.glb","__ASSET_11__":"assets/trophy-cabinet.glb","__ASSET_12__":"assets/plant.glb"};
+  const map={"__ASSET_0__":"assets/model-0.glb","__ASSET_1__":"assets/model-1.glb","__ASSET_2__":"assets/model-2.glb","__ASSET_3__":"assets/model-3.glb","__ASSET_4__":"assets/model-4.glb","__ASSET_5__":"assets/model-5.glb","__ASSET_6__":"assets/model-6.glb","__ASSET_7__":"assets/model-7.glb","__ASSET_8__":"assets/sup.glb","__ASSET_9__":"assets/npc_glb.glb","__ASSET_10__":"assets/shoe-locker.glb","__ASSET_11__":"assets/trophy-cabinet.glb","__ASSET_12__":"assets/plant.glb","__ASSET_13__":"assets/door.glb"};
   const cache={};
   async function getB64(path){
     const buf=await (await fetch(path)).arrayBuffer();
