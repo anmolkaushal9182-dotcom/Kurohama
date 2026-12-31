@@ -282,6 +282,10 @@ function addSlopedParapet(st,parent){
   solids.push({x1:x-.08,x2:x+.08,z1:z1,z2:z0,y0:base,y1:base+FH+1,lv:st.l,rail:true});
   if(k===Math.sign(st.cx)){const zb=z1-STAIR.landing+.08;post(x,base+FH,zb,.94);tube(V(x,base+FH+.9,z1),V(x,base+FH+.9,zb),.045);tube(V(x,base+FH+.5,z1),V(x,base+FH+.5,zb),.03);
    solids.push({x1:x-.08,x2:x+.08,z1:zb,z2:z1,y0:base+FH,y1:base+FH+1,lv:st.l+1,rail:true})}}
+ // Invisible under-flight blocker: below the part of the flight with less than 2 m
+ // of headroom. A player who is actually on the matching step may pass this volume.
+ const lowHeadroomRun=STAIR.run*(2/FH);
+ solids.push({x1:st.cx-STAIR.width/2,x2:st.cx+STAIR.width/2,z1:z0-lowHeadroomRun,z2:z0,y0:base,y1:base+2,lv:st.l,stairUnder:st});
  const tread=new T.InstancedMesh(BG,toon(0xa79fb5),STAIR.steps-1),q=new T.Object3D();
  for(let i=1;i<STAIR.steps;i++){q.position.set(st.cx,base+i*STAIR.rise+.003,z0-(i+.5)*STAIR.tread);q.scale.set(STAIR.width,.006,STAIR.tread);q.updateMatrix();tread.setMatrixAt(i-1,q.matrix)}
  tread.frustumCulled=false;tread.userData.well=1;parent.add(tread);
@@ -858,20 +862,10 @@ let campusRoot=null,campusFacade=null,campusOutdoor=null,campusPetals=null,ceili
  campusFacade.frustumCulled=false;campusFacade.traverse(o=>{if(o.isMesh)o.frustumCulled=false});
 }
 
-// ceilings: one-sided (face down), with stairwell openings
+// White tiled ceiling slabs removed: the old "Interior Ceiling Panel" meshes and
+// "Roof Stair Access Ceiling" canopy cut across the corridor/stair sightlines.
+// The former CE canvas texture and all its camera blockers are intentionally gone.
 ceilingGroup=new T.Group();ceilingGroup.name='Interior Ceilings';scene.add(ceilingGroup);
-{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#e9e1d3';g.fillRect(0,0,64,64);g.strokeStyle='#c5b9a8';g.lineWidth=3;g.strokeRect(0,0,64,64);
-const U=4.2,V=FH+4.2,CE=[[4.99,-3.05,3.05,-22,-12.2],[U,-19.8,-3.05,-28.3,-12.2],[U,3.05,19.8,-28.3,-12.2],[U,-3.05,3.05,-28.3,-22],[V,-19.8,4,-28.3,-12.2],[V,7,19.8,-28.3,-12.2],[V,4,7,-26.8,-12.2]];
-for(const[y,cx]of[[U,STAIRS[0].cx],[V,STAIRS[1].cx]]){const a=cx-1.5,b=cx+1.5,z0=STAIR.startZ,z1=z0-STAIR.run,openEnd=z0;for(const q of[[-19.8,a,-37.8,openEnd],[b,19.8,-37.8,openEnd]])CE.push([y,...q]);}
-for(const[y,x1,x2,z1,z2]of CE){const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Interior Ceiling Panel';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
-// Closed overhead canopy at the roof access prevents sky visibility from the upper flight.
-{const st=STAIRS[1],x1=st.cx-1.65,x2=st.cx+1.65,z1=STAIR.startZ-STAIR.run-STAIR.landing-.55,z2=STAIR.startZ+.8,y=2*FH+3.35;const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.visible=false;m.name='Roof Stair Access Ceiling';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
-// Camera-only floor bounds preserve the opening while preventing camera passage through slabs.
-function addCameraFloor(y,x1,x2,z1,z2){cameraBlockers.push({x1,x2,z1,z2,y0:y-.07,y1:y+.07});}
-addCameraFloor(0,-19.8,19.8,-37.8,-12.2);
-addCameraFloor(FH,-19.8,19.8,-28.3,-12.2);addCameraFloor(FH,-19.8,-7,-37.8,-28.3);addCameraFloor(FH,-4,4,-37.8,-28.3);addCameraFloor(FH,7,19.8,-37.8,-28.3);
-addCameraFloor(2*FH,-19.8,19.8,-28.3,-12.2);addCameraFloor(2*FH,-19.8,4,-37.8,-28.3);addCameraFloor(2*FH,7,19.8,-37.8,-28.3);
-}
 // town
 {const im=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}),64),o=new T.Object3D(),townPalette=[0xe8c0b2,0xb7d1df,0xc6d9b4,0xd9c8e5,0xf0d8a9];
 for(let i=0;i<64;i++){const side=i>>4,u=(i%16-7.5)*8.4,h=6+(i*7%11),e=side<2?(side?-68:66):(side==2?-66:66);
@@ -1188,10 +1182,11 @@ const aikoWalk={i:1,wait:1},AIKO_PTS=[[0,-13.8],[-1.2,-25]],AIKO_BOX=[-3,3,-27,-
 function collide(){for(let k=0;k<2;k++){
 for(let i=0;i<people.length;i++)pushCircle(people[i].g.position,RAD+.48);
 pushCircle(aikoRoot.position,RAD+.55);if(window.kurohamaNpcPos)pushCircle(window.kurohamaNpcPos,RAD+.5);
-for(let i=0;i<solids.length;i++){const q=solids[i];if(q.open||(q.rail?q.y1+1<=py:q.y1<=py+.45)||q.y0>=py+1.6)continue;
-const dx=px-Math.max(q.x1,Math.min(q.x2,px)),dz=pz-Math.max(q.z1,Math.min(q.z2,pz)),d2=dx*dx+dz*dz;if(d2>=RAD*RAD)continue;
-if(d2>1e-8){const d=Math.sqrt(d2);px+=dx/d*(RAD-d);pz+=dz/d*(RAD-d)}
-else{const l=px-q.x1,r=q.x2-px,n=pz-q.z1,f=q.z2-pz,m=Math.min(l,r,n,f);if(m===l)px=q.x1-RAD;else if(m===r)px=q.x2+RAD;else if(m===n)pz=q.z1-RAD;else pz=q.z2+RAD}}}}
+for(let i=0;i<solids.length;i++){const q=solids[i];
+ if(q.open||(q.stairUnder&&stairTarget(q.stairUnder,px,pz,py)!==null)||(q.rail?q.y1+1<=py:q.y1<=py+.45)||q.y0>=py+1.6)continue;
+ const dx=px-Math.max(q.x1,Math.min(q.x2,px)),dz=pz-Math.max(q.z1,Math.min(q.z2,pz)),d2=dx*dx+dz*dz;if(d2>=RAD*RAD)continue;
+ if(d2>1e-8){const d=Math.sqrt(d2);px+=dx/d*(RAD-d);pz+=dz/d*(RAD-d)}
+ else{const l=px-q.x1,r=q.x2-px,n=pz-q.z1,f=q.z2-pz,m=Math.min(l,r,n,f);if(m===l)px=q.x1-RAD;else if(m===r)px=q.x2+RAD;else if(m===n)pz=q.z1-RAD;else pz=q.z2+RAD}}}}
 // first point (0..1) where the line from a to b enters a wall, door or other solid
 function ray(ax,ay,az,bx,by,bz,pad,list=solids){let best=1;const dx=bx-ax||1e-6,dy=by-ay||1e-6,dz=bz-az||1e-6;
 for(let i=0;i<list.length;i++){const q=list[i];if(q.open)continue;
@@ -1202,13 +1197,18 @@ if(lo<=hi&&lo>0&&lo<best)best=lo}return best}
 const LP=new T.Vector3();
 // every visible wall, floor and ceiling box, including ones Haru has no collision with
 let camBoxes=null;
-function buildCamBoxes(){const out=solids.filter(q=>q.y1-q.y0>.05).concat(cameraBlockers),m4=new T.Matrix4(),b=new T.Box3();scene.updateMatrixWorld(true);
-scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.s||m.geometry.type!=='BoxGeometry')return;const n=m.isInstancedMesh?m.count:1;
-for(let i=0;i<n;i++){if(m.isInstancedMesh){m.getMatrixAt(i,m4);m4.premultiply(m.matrixWorld)}else m4.copy(m.matrixWorld);
-b.setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m4);const w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;
-if((h>1&&Math.max(w,d)>1)||(w>4&&d>4)){const q={x1:b.min.x,x2:b.max.x,y0:b.min.y,y1:b.max.y,z1:b.min.z,z2:b.max.z};if(!out.some(o=>o.open===false&&o.x1===q.x1))out.push(q)}}});
-// sliding doors stay tied to their open/closed state
-return out}
+function buildCamBoxes(){
+ // Camera collision is structural only: full-height wall/door solids and explicit
+ // ceiling blockers. Stair rails/parapets, stair-under volumes, floors and props
+ // must never push the camera.
+ const out=solids.filter(q=>!q.open&&!q.rail&&!q.floor&&!q.stairUnder&&!q.nocam&&
+   q.y1-q.y0>=2.2&&Math.max(q.x2-q.x1,q.z2-q.z1)>2&&Math.min(q.x2-q.x1,q.z2-q.z1)<=1.1).concat(cameraBlockers.filter(q=>!q.floor)),
+   m4=new T.Matrix4(),b=new T.Box3();scene.updateMatrixWorld(true);
+ scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.s||m.geometry.type!=='BoxGeometry')return;const n=m.isInstancedMesh?m.count:1;
+  for(let i=0;i<n;i++){if(m.isInstancedMesh){m.getMatrixAt(i,m4);m4.premultiply(m.matrixWorld)}else m4.copy(m.matrixWorld);
+   b.setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m4);const w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;
+   if(h>2.2&&Math.max(w,d)>2&&Math.min(w,d)<1.1){const q={x1:b.min.x,x2:b.max.x,y0:b.min.y,y1:b.max.y,z1:b.min.z,z2:b.max.z};if(!out.some(o=>o.x1===q.x1&&o.x2===q.x2&&o.y0===q.y0&&o.y1===q.y1&&o.z1===q.z1&&o.z2===q.z2))out.push(q)}}});
+ return out}
 // materials are shared, so a faded NPC gets its own see-through copies
 let lobbyHidden=null;
 function lobbyView(on){
@@ -1258,25 +1258,25 @@ if(ray(cam.position.x,cam.position.y,cam.position.z,LP.x,LP.y,LP.z,0,camBoxes||(
 LP.project(cam);if(LP.z>1)continue;const x=(LP.x+1)*W/2,y=(1-LP.y)*H/2;
 if(o.offsetWidth&&x+n.hw*.65>o.offsetLeft&&x-n.hw*.65<o.offsetLeft+o.offsetWidth&&y+12>o.offsetTop&&y-12<o.offsetTop+o.offsetHeight)continue;
 n.s.visible=true}}
-let fx=px,fy=py,fz=pz,raf=0,safeFloorY=0;if(S.stage>=4)evening();
+let fx=px,fy=py,fz=pz,raf=0,safeGround={x:px,y:py,z:pz};if(S.stage>=4)evening();
 const GP={x:0,z:0,y:0},ROOMS=['classroom','cafeteria','rooftop'],FRN=Object.keys(FR),gpt=(x,z,y=0)=>(GP.x=x,GP.z=z,GP.y=y,GP),seenNot=r=>!S.seen.includes(r),metNot=n=>!S.met.includes(n);
 function goal(){const s=S.stage;if(s==0)return gpt(0,-12.5);if(s==1){if(!S.aiko)return aikoRoot.position;const r=ROOMS.find(seenNot);return r=='classroom'?gpt(-14,-17):r=='cafeteria'?gpt(14,-17):r?gpt(0,-20,2*FH):null}if(s==2){const n=FRN.find(metNot);return n?gpt(FR[n][1]*(n=='Mika'?0:1)+(n=='Mika'?-6:0),FR[n][2],n=='Mika'?2*FH:0):null}return s==3?gpt(-16,-17):s==4?gpt(-36,30):null}
 function arrow(){const el=$('arrow');let g=goal();if(!g||busy||cine){el.hidden=true;return}if(g.y-py>2){const st=STAIRS[py<FH-1?0:1];g=gpt(st.cx,STAIR.startZ+.25)}else if(py-g.y>2){const st=STAIRS[py>FH+1?1:0];g=gpt(st.cx,STAIR.startZ-STAIR.run-STAIR.landing-.15)}else if(Math.hypot(g.x-px,g.z-pz)<3.5){el.hidden=true;return}const dx=g.x-px,dz=g.z-pz,c=Math.cos(yaw),n=Math.sin(yaw),a=Math.atan2(dx*c-dz*n,-(dx*n+dz*c));el.hidden=false;el.style.transform=`translate(${Math.sin(a)*90}px,${-Math.cos(a)*90}px) rotate(${a}rad)`}
 document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden){last=performance.now();raf=requestAnimationFrame(loop)}});
 // only one action exists at a time: the previous one stops completely before the next starts
 function setHaruAction(n){if(n===haruAction)return;haruAction=n;phase=0}
-function stair(cx,base){
- const st=STAIRS.find(q=>Math.abs(q.cx-cx)<.01&&Math.abs(q.l*FH-base)<.01);if(!st)return null;
- if(px<cx-STAIR.width/2||px>cx+STAIR.width/2)return null;
- if(py<base-.7||py>base+FH+1.0)return null;
+function stairTarget(st,x=px,z=pz,y=py){
  const z0=STAIR.startZ,z1=z0-STAIR.run;
- if(pz<=z0&&pz>=z1)return stairY(st,pz);
- if(pz>z1&&pz<=z1+STAIR.landing&&py>=base+FH-.7)return base+FH;
- return null;
+ // Only the exact flight footprint counts; the top landing and under-flight area do not.
+ if(Math.abs(x-st.cx)>STAIR.width/2||z>z0||z<z1)return null;
+ const target=stairY(st,z);
+ // A nearby step may raise/lower Haru gradually; a remote step can never teleport him.
+ return Math.abs(target-y)<=.26?target:null;
 }
-function stairRegion(st,x=px,z=pz,y=py){const base=st.l*FH,z1=STAIR.startZ-STAIR.run,topLanding=z>z1;return Math.abs(x-st.cx)<=STAIR.width/2+.55&&z<=STAIR.startZ+.55&&z>=z1-STAIR.landing-.45&&y>=base-.7&&y<=base+FH+2.0;}
+function stair(cx,base){const st=STAIRS.find(q=>Math.abs(q.cx-cx)<.01&&Math.abs(q.l*FH-base)<.01);return st?stairTarget(st):null;}
+function stairRegion(st,x=px,z=pz,y=py){return stairTarget(st,x,z,y)!==null;}
 function currentStair(x=px,z=pz,y=py){return STAIRS.find(st=>stairRegion(st,x,z,y))||null;}
-function floorAt(){let f=0;for(const s of solids)if(!s.open&&!s.rail&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.65)f=Math.max(f,s.y1);for(const st of STAIRS){const h=stair(st.cx,st.l*FH);if(h!==null)f=Math.max(f,h)}return f}
+function floorAt(){let f=0;for(const s of solids)if(!s.open&&!s.rail&&!s.stairUnder&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.25)f=Math.max(f,s.y1);for(const st of STAIRS){const h=stairTarget(st);if(h!==null)f=Math.max(f,h)}return f}
 let sceneStatsTimer=0,sceneStatsLogged=false;
 function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
 function logSceneBuilderStats(){const rows={};let total=0,visible=0,instances=0;scene.traverse(o=>{if(!o.isMesh)return;total++;let shown=true,a=o;while(a){shown=shown&&a.visible;a=a.parent}if(shown)visible++;if(o.isInstancedMesh)instances++;a=o;while(a.parent&&a.parent!==scene)a=a.parent;const key=a.name||a.type||'Scene Root';(rows[key]||(rows[key]={meshes:0,visible:0,instances:0})).meshes++;if(shown)rows[key].visible++;if(o.isInstancedMesh)rows[key].instances++});console.log('[Kurohama] Scene meshes:',total,'visible:',visible,'instanced meshes:',instances,'box buckets:',boxBucketCount);console.table(rows)}
@@ -1286,8 +1286,11 @@ let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math
 const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
 if(m>.1){const d=Math.atan2(dx,dz)-face;face+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-10*dt))}
-if(jumpQueued&&py<=floorAt()+.08){vy=7.2;jumpQueued=false}vy-=18*dt;py+=vy*dt;const f=floorAt();if(py<=f||(vy<=0&&py-f<.45)){py=f;vy=0}
-const onFlight=!!currentStair();if(!onFlight){for(const level of[0,FH,2*FH])if(Math.abs(py-level)<.18&&vy===0)safeFloorY=level}if(py<safeFloorY-1.15&&!onFlight){py=safeFloorY;vy=0;px=safeFloorY>=2*FH?5.5:safeFloorY>=FH?-5.5:-5.5;pz=safeFloorY>=2*FH?-27.55:safeFloorY>=FH?-27.55:-37.15;vx=vz=0}
+if(jumpQueued&&py<=floorAt()+.08){vy=7.2;jumpQueued=false}
+vy-=18*dt;py+=vy*dt;const f=floorAt(),floorBlend=Math.min(1,dt*36);
+// Stair/floor contact is eased; no frame may move Haru vertically by more than 0.25 m.
+if(py<=f){const stepUp=Math.min(.25,Math.max(.015,(f-py)*floorBlend));py=Math.min(f,py+stepUp);if(py>=f-.015){py=f;vy=0}else if(vy<0)vy=0}
+else if(vy<=0&&py-f<.45){const stepDown=Math.min(.25,Math.max(.015,(py-f)*floorBlend));py=Math.max(f,py-stepDown);if(py<=f+.015){py=f;vy=0}else vy=0}
 const sp=Math.hypot(px-ox,pz-oz)/(dt||.016),wantedAction=sp>.12?(runHeld?'run':'walk'):'idle';
 setHaruAction(wantedAction);const movingAction=haruAction!=='idle',idleWeight=movingAction?0:1,moveWeight=movingAction?1:0;
 const before=Math.floor(phase*2);if(movingAction&&sp>.02)phase+=dt*sp/((haruAction==='run'?3.8:2.4)*BODY);
@@ -1310,15 +1313,16 @@ const inside=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairState=inside?currentStair()
 near=null;let best=2.8;for(const a of acts){const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
 $('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textContent!==l)$('act').textContent=l}
 
-if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}const k=1-Math.exp(-12*dt);if(Math.hypot(px-fx,py-fy,pz-fz)>3){fx=px;fy=py;fz=pz}fx+=(px-fx)*k;fy+=(py-fy)*k;fz+=(pz-fz)*k;
-const hy=py+1.4,camTargetD=4.5-1.7*(stk+=((currentStair()?1:0)-stk)*Math.min(1,dt*5)),flat=camTargetD*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+.72*stk+camTargetD*Math.sin(pitch),cz=fz+c*flat;
-{const q=currentStair();if(q)cx+=(Math.max(q.cx-.85,Math.min(q.cx+.85,cx))-cx)*stk}
-const hole=STAIRS.some(st=>Math.abs(cx-st.cx)<STAIR.width/2+1.0&&cz>STAIR.startZ-STAIR.run-STAIR.landing-.15&&cz<STAIR.startZ+.45&&py>=st.l*FH-.4&&py<(st.l+1)*FH+.4);capY+=((!inside?30:hole?py+3.8:py<FH-.4?(Math.abs(px)<3&&pz>-22?4.7:3.95):py<2*FH-.4?FH+3.95:2*FH+3.0)-capY)*Math.min(1,dt*9);cy=Math.min(cy,capY);if(py>2*FH-.4&&currentStair())cy=Math.min(cy,2*FH+3.1);
+if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}
+// All player-follow, camera-height and camera-distance transitions use a 0.3 s lerp.
+const cameraBlend=Math.min(1,dt/.3);fx+=(px-fx)*cameraBlend;fy+=(py-fy)*cameraBlend;fz+=(pz-fz)*cameraBlend;
+stk+=((stairState?1:0)-stk)*cameraBlend;
+const camTargetD=4.5-1.7*stk,flat=camTargetD*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+.72*stk+camTargetD*Math.sin(pitch),cz=fz+c*flat;
+const capTarget=inside?Math.min(fy+3.95,2*FH+3.0):30;capY+=(capTarget-capY)*cameraBlend;cy=Math.min(cy,capY);
 const hall=Math.abs(px)<HALL.x&&pz<HALL.z2&&pz>HALL.z1&&py<3;if(hall&&cz<HALL.z2)cx=Math.max(-2.7,Math.min(2.7,cx));
-const len=Math.hypot(cx-px,cy-hy,cz-pz),t1=ray(px,hy,pz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.5,len*t1-.5):len;
-camD=got<camD?got:Math.min(got,camD+(got-camD)*(1-Math.exp(-4*dt)));const q=Math.min(1,camD/len),ox2=cx-px,oy2=cy-hy,oz2=cz-pz;
-cam.position.set(px+ox2*q,hy+oy2*q,pz+oz2*q);hero.visible=camD>.7;
-if(camD<1)cam.lookAt(cam.position.x-ox2,cam.position.y-oy2,cam.position.z-oz2);else cam.lookAt(fx,fy+1.4,fz)}
+const hx=fx,hy=fy+1.4,hz=fz,len=Math.hypot(cx-hx,cy-hy,cz-hz),t1=ray(hx,hy,hz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.5,len*t1-.5):len;
+camD+= (got-camD)*cameraBlend;const q=Math.min(1,camD/Math.max(.001,len)),ox2=cx-hx,oy2=cy-hy,oz2=cz-hz;
+cam.position.set(hx+ox2*q,hy+oy2*q,hz+oz2*q);hero.visible=camD>.7;cam.lookAt(fx,fy+1.4,fz)}
 cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=Math.round(px/u)*u,sz=Math.round(pz/u)*u;sun.position.set(sx-10,py+22,sz+12);sun.target.position.set(sx,py,sz)}
 shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}paintSky();{const inB=Math.abs(px)<24&&pz<-10.75&&pz>-38,roof=py>2*FH-.6&&!(px>1&&px<6.5&&pz<-28),out=!inB||roof;if(out!==sun.castShadow){sun.castShadow=out;shadowDirty=out}}if(sun.castShadow&&shadowDirty){nearShadows();ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
 cullFloors();tickDoors(dt);
@@ -5540,8 +5544,11 @@ const plank=(y,x1,x2,z1,z2,g)=>{const pg=new T.PlaneGeometry(x2-x1,z2-z1),p=pg.a
 plank(0,-23.9,23.9,-38,-12,G[0]);
 for(const[l,cx,c]of[[1,STAIRS[0].cx,0xdfb67c],[2,STAIRS[1].cx,0xe1cda9]]){const a=cx-1.2,b=cx+1.2,y=l*FH;for(const[x1,x2,z1,z2]of[[-19.8,a,-37.8,-12.2],[b,19.8,-37.8,-12.2],[a,b,-28.3,-12.2],[a,b,-37.8,-35.8]]){const m=mesh(BG,c,x2-x1,.12,z2-z1,(x1+x2)/2,y-.066,(z1+z2)/2,G[l]);m.s=1;m.userData.well=1;solids.push({x1,x2,z1,z2,y0:y-.126,y1:y-.006,lv:l});if(l===1)plank(y,x1,x2,z1,z2,G[l])}}
 for(const st of STAIRS)for(const l of[0,1]){const x=st.cx,y=l*FH;for(const[c,h,u]of[[0x6f9993,1,0],[W,FH-1,1]]){const m=mesh(BG,c,4.4,h,.2,x,y+u+h/2,-37.9,G[l]);m.userData={well:1,dyn:1}}solids.push({x1:x-2.2,x2:x+2.2,z1:-38,z2:-37.8,y0:y,y1:y+FH,lv:l})}
-let good=null;const safety=fadeNear;fadeNear=dt=>{safety(dt);const inB=Math.abs(px)<24&&pz<-12&&pz>-38;
- if(good&&inB&&(py<-.3||py<good.y-3)){px=good.x;py=good.y;pz=good.z;vx=vy=vz=0}else if(vy===0&&py>-.1&&py<=floorAt()+.05)good={x:px,y:py,z:pz}};
+const safety=fadeNear;fadeNear=dt=>{safety(dt);const inB=Math.abs(px)<24&&pz<-12&&pz>-38;
+ // Save only stable ground positions, never stair-flight positions. Respawn only after
+ // falling below the building; do not use floor transitions or stair height as triggers.
+ if(inB&&py<-2.5){px=safeGround.x;py=safeGround.y;pz=safeGround.z;vx=vy=vz=0;fx=px;fy=py;fz=pz}
+ else if(inB&&!currentStair()&&vy===0&&py>-.1&&py<=floorAt()+.05)safeGround={x:px,y:py,z:pz}};
 const big=k=>Math.max(k.x,k.z)>=1.5||k.y>=2;
 G.forEach(g=>{const items=[],m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),k=new T.Vector3();
  for(const o of g.children){if(o.geometry!==BG)continue;if(!o.isInstancedMesh){if(big(o.scale))o.userData.well=1;continue}
