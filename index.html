@@ -48,7 +48,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 .cine #lookZone,.cine #rightControls,.cine #mini,#mini{ }
 .cine #hp,.cine #zone{display:none}
 @media(max-width:520px){#obj{max-width:58%;min-width:178px;top:9px;left:8px;padding:8px 10px 8px 36px}#obj .objective-mark{left:7px;top:8px;width:22px;height:22px}#objectiveText{font-size:12px}#objectiveSub{font-size:9px}#top{right:8px;top:8px;grid-template-columns:repeat(3,34px);gap:5px}#top button{width:34px;height:34px;min-height:34px;font-size:17px}#mini{width:94px;height:94px}#mini b{top:34px;right:7px;font-size:11px}#mini i{left:47px;top:56px;width:15px;height:15px}#rightControls{right:8px;bottom:12px;width:48%;height:164px}#act{width:66px;height:66px;min-width:66px;min-height:66px;bottom:68px}#runBtn{width:54px;height:54px}#jumpBtn{right:76px;bottom:75px;width:46px;height:46px}#stick{width:124px;height:124px;left:17px;bottom:24px}#nub{left:35px;top:35px;width:50px;height:50px}}
-#top{z-index:8;grid-template-columns:repeat(4,34px)!important;gap:5px!important}#mini{grid-column:1/-1!important}#top button{width:34px!important;height:34px!important;min-height:34px!important}#w:fullscreen{width:100%;height:100%}#rightControls button{backdrop-filter:none!important}#arrow{position:absolute;left:50%;top:45%;width:30px;height:30px;margin:-15px;display:grid;place-items:center;font-size:26px;color:#f4c542;text-shadow:0 0 4px #000;pointer-events:none;z-index:3}#arrow[hidden],.cine #arrow{display:none}</style></head><body>
+#top{z-index:8;grid-template-columns:repeat(4,34px)!important;gap:5px!important}#mini{grid-column:1/-1!important}#top button{width:34px!important;height:34px!important;min-height:34px!important}#w:fullscreen{width:100%;height:100%}#rightControls button{backdrop-filter:none!important}#arrow{position:absolute;left:50%;top:45%;width:30px;height:30px;margin:-15px;display:grid;place-items:center;font-size:26px;color:#f4c542;text-shadow:0 0 4px #000;pointer-events:none;z-index:3}#arrow[hidden],.cine #arrow{display:none}#arrow{transform:none!important}</style></head><body>
 <div id="loading" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1b1430;color:#fff;font:bold 18px sans-serif">Loading Kurohama High…</div>
 <script>
 (function(){
@@ -128,7 +128,7 @@ function box(x,z,wx,wz,h,c,y=0,hit=true,keepMesh=false){const solid=hit?{x1:x-wx
 function flushBoxBuckets(){const obj=new T.Object3D();for(const key of Object.keys(boxBuckets)){const [floor,color]=key.split('|').map(Number),items=boxBuckets[key];if(!items.length)continue;const m=new T.InstancedMesh(BG,toon(color),items.length);for(let i=0;i<items.length;i++){const q=items[i];obj.position.set(q[0],q[1],q[2]);obj.scale.set(q[3],q[4],q[5]);obj.updateMatrix();m.setMatrixAt(i,obj.matrix)}m.instanceMatrix.needsUpdate=true;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;scene.add(m);boxBucketCount++}}
 G.forEach((g,i)=>g.name='Interior Floor '+i);
 // ground, paths, streets
-box(0,0,100,100,1,0x86b46a,-1,false);box(0,-6,6,12,.02,0xd8cbb0,0,false);box(0,7,92,7,.03,0x55576a,0,false);for(let x=-42;x<44;x+=6)box(x,7,2.5,.25,.04,0xffffff,0,false);
+for(const[x,z,a,b]of[[-36.95,0,26.1,100],[36.95,0,26.1,100],[0,19,47.8,62],[0,-44,47.8,12]])box(x,z,a,b,1,0x86b46a,-1,false);box(0,-6,6,12,.02,0xd8cbb0,0,false);box(0,7,92,7,.03,0x55576a,0,false);for(let x=-42;x<44;x+=6)box(x,7,2.5,.25,.04,0xffffff,0,false);
 box(-27,-20,15,22,.03,0xd9a873,0,false);
 // school
 
@@ -136,17 +136,22 @@ box(-27,-20,15,22,.03,0xd9a873,0,false);
 function d(x,z,wx,wz,h,c,y=0,hit=true){y+=LV*FH;(bk[LV+'|'+c]||(bk[LV+'|'+c]=[])).push([x,y+h/2,z,wx,h,wz]);if(hit)solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:y,y1:y+h,lv:LV})}
 const W=0xf3e5d0,SKYC=0x78b7e8,LAMP=0xfffff0,DK=0x3a3348,WD=0x9a6843,GL=0x4b8fc8,WH=0xf0e5d4,GR=0x8b90a0;
 const DOORS=[],DMAT=new T.MeshLambertMaterial({vertexColors:true}),DGLASS=new T.MeshPhongMaterial({color:0x9fd0ea,shininess:100,transparent:true,opacity:.8});
-function slide(x,z,name,o={}){const lv=o.lv??LV,y=lv*FH,w=o.w??2.4,h=o.h??2.4,ax=!!o.ax;
- const dir=ax?1:(z>-25?1:-1),root=new T.Group(),hinge=new T.Group();root.position.set(x,y,z);root.rotation.y=ax?-Math.PI/2:0;hinge.position.x=-w/2;root.add(hinge);G[lv].add(root);
+function slide(x,z,name,o={}){const lv=o.lv??LV,y=lv*FH,w=1,h=2.1,gap=o.w??2.4,ax=!!o.ax;
+ const dir=ax?1:(z>-25?1:-1),root=new T.Group(),hinge=new T.Group();root.position.set(x,y,z);root.userData.door=1;root.rotation.y=ax?-Math.PI/2:0;hinge.position.x=-w/2;root.add(hinge);G[lv].add(root);
  const bake=(p,list)=>{const P=[],N=[],C=[];for(const[c,sx,sy,sz,bx,by,bz]of list){const g=new T.BoxGeometry(sx,sy,sz).toNonIndexed();g.translate(bx,by,bz);const k=new T.Color(c);P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);for(let i=0;i<36;i++)C.push(k.r,k.g,k.b);g.dispose()}
   const g=new T.BufferGeometry();[['position',P],['normal',N],['color',C]].forEach(([n,a])=>g.setAttribute(n,new T.Float32BufferAttribute(a,3)));const m=new T.Mesh(g,DMAT);m.s=1;p.add(m)};
  bake(hinge,[[0x9c6b4a,w,h,.06,w/2,h/2,0],[0xc49466,w-.24,h*.36,.064,w/2,h*.6,0],[0x4a3022,w,.28,.068,w/2,.14,0],[0x4a3022,.38,.78,.07,w-.55,1.72,0],[0x33293a,.18,.06,.07,w-.18,1,.065],[0x33293a,.18,.06,.07,w-.18,1,-.065]]);
  const gl=new T.Mesh(BG,DGLASS);gl.scale.set(.28,.68,.076);gl.position.set(w-.55,1.72,0);gl.s=1;hinge.add(gl);
  bake(root,[[0x6b4630,.08,h+.08,.36,-w/2-.04,(h+.08)/2,0],[0x6b4630,.08,h+.08,.36,w/2+.04,(h+.08)/2,0],[0x6b4630,w+.16,.08,.36,0,h+.04,0]]);
+ const frame=root.children[root.children.length-1],fill=[];frame.userData.well=1;
+ for(const[k,c,y0,y1]of[[-1,0x6f9993,0,1],[-1,W,1,2.4],[1,0x6f9993,0,1],[1,W,1,2.4],[0,W,h,2.4]]){const m=mesh(BG,c,1,y1-y0,ax?.24:.3,0,(y0+y1)/2,0,root);m.userData.dyn=m.userData.well=1;const q={x1:0,x2:0,z1:0,z2:0,y0:y+y0,y1:y+y1,lv};solids.push(q);fill.push({m,q,k})}
+ const fit=dw=>{frame.scale.x=(dw+.16)/(w+.16);const side=(gap-dw)/2;for(const{m,q,k}of fill){const len=k?side:dw,off=k*(dw+side)/2;m.scale.x=len;m.position.x=off;
+   Object.assign(q,ax?{x1:x-.12,x2:x+.12,z1:z+off-len/2,z2:z+off+len/2}:{x1:x+off-len/2,x2:x+off+len/2,z1:z-.15,z2:z+.15})}
+  Object.assign(closed,ax?{z1:z-dw/2,z2:z+dw/2}:{x1:x-dw/2,x2:x+dw/2})};
  const a=(ax?1:-1)*dir*95*Math.PI/180,hx=ax?x:x-w/2,hz=ax?z-w/2:z,r=(ax?-Math.PI/2:0)+a,ex=hx+Math.cos(r)*w,ez=hz-Math.sin(r)*w;
  const closed={x1:ax?x-.12:x-w/2,x2:ax?x+.12:x+w/2,z1:ax?z-w/2:z-.12,z2:ax?z+w/2:z+.12,y0:y,y1:y+h,lv,open:false};
  const panel={x1:Math.min(hx,ex)-.03,x2:Math.max(hx,ex)+.03,z1:Math.min(hz,ez)-.03,z2:Math.max(hz,ez)+.03,y0:y,y1:y+h,lv,open:true};
- solids.push(closed,panel);const state={open:false};DOORS.push({state,hinge,a,closed,panel,t:0,w,h,want:ax?-dir:dir});
+ solids.push(closed,panel);fit(w);const state={open:false};DOORS.push({state,hinge,a,closed,panel,t:0,fit,h,want:ax?-dir:dir});
  acts.push({x,z,y,label:()=>state.open?'Close door':'Open '+name,go(){state.open=!state.open;beep(180,.15,.1)}})}
 function tickDoors(dt){for(const q of DOORS){const to=q.state.open?1:0;if(q.t===to)continue;q.t=Math.max(0,Math.min(1,q.t+(to?dt:-dt)/.5));q.hinge.rotation.y=q.a*q.t*q.t*(3-2*q.t);if(q.t===to){q.closed.open=!!to;q.panel.open=!to;markShadowDirty()}}}
 // corridor wall with sliding door and windows, from a to b
@@ -461,7 +466,7 @@ for(const k in bk)if(k.startsWith('0|'))bk[k]=bk[k].filter(([x,y,z,w,h])=>!(Math
 const fc=document.createElement('canvas');fc.width=fc.height=256;const f=fc.getContext('2d');
 for(let i=0;i<8;i++){f.fillStyle=['#dfb67c','#e6c08a','#d9ad72','#e2bb83'][(i*3)%4];f.fillRect(i*32,0,32,256);f.fillStyle='#b98d5c';f.fillRect(i*32,0,1,256);f.fillRect(i*32,(i*97)%256,32,1)}
 const ft=new T.CanvasTexture(fc);ft.wrapS=ft.wrapT=T.RepeatWrapping;ft.anisotropy=4;
-ft.encoding=T.sRGBEncoding;const floorMat=new T.MeshBasicMaterial({map:ft,color:0xeadccb,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ft.encoding=T.sRGBEncoding;const floorMat=window.floorMat=new T.MeshBasicMaterial({map:ft,color:0xeadccb,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 for(const[x1,x2,z1,z2]of[[-6.85,6.85,-28.4,-12.2],[-6.85,6.85,-37.8,-28.4]]){const pg=new T.PlaneGeometry(x2-x1,z2-z1),uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/2.4,uv.getY(i)*(z2-z1)/2.4);const m=new T.Mesh(pg,floorMat);m.rotation.x=-PI/2;m.position.set((x1+x2)/2,.002,(z1+z2)/2);m.receiveShadow=true;G[0].add(m)}
 // sunlight from the far windows
 const lc=document.createElement('canvas');lc.width=lc.height=128;const l=lc.getContext('2d'),gr=l.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,245,205,.75)');gr.addColorStop(1,'rgba(255,245,205,0)');l.fillStyle=gr;for(const x of[4,46,88])l.fillRect(x,0,36,128);
@@ -1218,9 +1223,10 @@ function cullFloors(){
  const flight=stairNow&&py>stairNow.l*FH+.05&&py<(stairNow.l+1)*FH-.05;
  const activeFloor=flight?(py<stairNow.l*FH+FH/2?stairNow.l:stairNow.l+1):(py<FH-.6?0:py<2*FH-.6?1:2),well=STAIRS.some(q=>Math.abs(px-q.cx)<7&&pz<-24);
  lobbyView(!ins&&Math.abs(px)<22&&pz>=-10.75&&pz<22);
- for(let l=0;l<G.length;l++){const own=l===activeFloor;
-  G[l].visible=ins&&(own||(well&&Math.abs(l-activeFloor)===1));
-  for(const child of G[l].children){const u=child.userData,c=u.cullCell;child.visible=u.off?false:own?!u.clone&&(!c||Math.hypot(px-c.x,pz-c.z)<=29):!!u.well}
+ for(let l=0;l<G.length;l++){const own=l===activeFloor;G[l].visible=ins;
+  for(const child of G[l].children){const u=child.userData,c=u.cullCell;
+   if(u.door){child.visible=true;for(const k of child.children)k.visible=!k.userData.off&&(own||!!k.userData.well)}
+   else child.visible=u.off?false:u.clone?!own:own?(!c||Math.hypot(px-c.x,pz-c.z)<=29):!!u.well}
  }
  if(exteriorShell)exteriorShell.visible=true;
  if(campusFacade)campusFacade.visible=true;
@@ -5082,17 +5088,6 @@ const onDoor=gltf=>{
   };
   const block=(group,color,x,y,z,w,h,dp)=>{const m=new T.Mesh(BG,toon(color));m.scale.set(w,h,dp);m.position.set(x,y,z);group.add(m)};
 
-  // classroom doors: model (with its own frame and clip) replaces the box door
-  const rooms=DOORS.map(q=>{const root=q.hinge.parent,old=[...root.children],g=leaf(q.w,q.h,false,q.state);root.add(g);
-   const mv=movers[movers.length-1];mv.action.timeScale=1;mv.action.play();
-   const names=new Set(clip.tracks.map(t=>T.PropertyBinding.parseTrackName(t.name).nodeName)),parts=[];
-   g.traverse(o=>{o.s=1;if(names.has(o.name))parts.push(o)});
-   const bounds=()=>{g.updateMatrixWorld(true);const b=new T.Box3();for(const p of parts)b.union(new T.Box3().setFromObject(p));return b};
-   mv.mixer.setTime(0);const a=root.worldToLocal(bounds().getCenter(new T.Vector3()));
-   mv.mixer.setTime(clip.duration*.999);const e=root.worldToLocal(bounds().getCenter(new T.Vector3()));
-   if((e.z-a.z)*q.want<0)g.rotation.y=Math.PI;
-   const b=bounds();mv.action.stop();mv.dur=clip.duration/.5;
-   return{q,g,old,b}});
   // ----- main entrance double gate -----
   // gate ke palle me model ki sthir chaukhat (beech ka khamba) nahi chahiye
   const moving=new Set(clip.tracks.map(t=>T.PropertyBinding.parseTrackName(t.name).nodeName));
@@ -5108,6 +5103,17 @@ const onDoor=gltf=>{
    const h=gateT.getObjectByName(T.PropertyBinding.parseTrackName(clip.tracks[0].name).nodeName);
    gateHinge=!!h&&h.getWorldPosition(new T.Vector3()).x>.01;tpl=gateT;
   }else tpl=turn;
+  // classroom doors: model (with its own frame and clip) replaces the box door
+  const rooms=DOORS.map(q=>{const root=q.hinge.parent,old=[q.hinge],dw=gateSize.x*q.h/gateSize.y,g=leaf(dw,q.h,false,q.state,tpl,gateSize);q.fit(dw);root.add(g);
+   const mv=movers[movers.length-1];mv.action.timeScale=1;mv.action.play();
+   const names=new Set(clip.tracks.map(t=>T.PropertyBinding.parseTrackName(t.name).nodeName)),parts=[];
+   g.traverse(o=>{o.s=1;if(names.has(o.name))parts.push(o)});
+   const bounds=()=>{g.updateMatrixWorld(true);const b=new T.Box3();for(const p of parts)b.union(new T.Box3().setFromObject(p));return b};
+   mv.mixer.setTime(0);const a=root.worldToLocal(bounds().getCenter(new T.Vector3()));
+   mv.mixer.setTime(clip.duration*.999);const e=root.worldToLocal(bounds().getCenter(new T.Vector3()));
+   if((e.z-a.z)*q.want<0)g.rotation.y=Math.PI;
+   const b=bounds();mv.action.stop();mv.dur=clip.duration/.5;
+   return{q,g,old,b}});
   const GZ=-11.48,gate={x1:-1.2,x2:1.2,z1:GZ-.12,z2:GZ+.12,y0:0,y1:3.9,lv:0,open:false};
   const front=new T.Group();front.position.z=GZ;
   for(const k of[-1,1]){ // -1 baayan palla, 1 daayan
@@ -5122,10 +5128,10 @@ const onDoor=gltf=>{
   block(front,0xc99a66,0,2.43,0,2.4,.06,.66);
 
   // ----- yahan tak sab safal: ab purana hatao -----
-  for(const r of rooms){for(const o of r.old)o.visible=false;
+  for(const r of rooms){for(const o of r.old){o.visible=false;o.userData.off=1}
    if(!r.b.isEmpty())Object.assign(r.q.panel,{x1:r.b.min.x,x2:r.b.max.x,z1:r.b.min.z,z2:r.b.max.z})}
   console.log('Door model: replaced',rooms.length,'doors');
-  {const t=document.createElement('div');t.textContent='Door model loaded: '+rooms.length+' doors replaced';t.style.cssText=note.style.cssText;document.body.appendChild(t);setTimeout(()=>t.remove(),6000)}
+  {const t=document.createElement('div');t.textContent='Door model: '+rooms.length+' doors, leaf and doorway '+(gateSize.x*2.1/gateSize.y).toFixed(2)+' x 2.10 m';t.style.cssText=note.style.cssText;document.body.appendChild(t);setTimeout(()=>t.remove(),6000)}
   // purane entrance darwaze ke dikhne wale tukde chhupao (x, z)
   const OLD=[[.9,-11.79],[.9,-11.73],[.9,-11.67],[.79,-10.92],[.13,-10.8],[0,-10.82]];
   const mat=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),sc=new T.Vector3(),zero=new T.Matrix4().makeScale(0,0,0);
@@ -5529,15 +5535,20 @@ camBoxes=null;
 })();
 </script>
 <script type="text/x-game">(()=>{
-const wood=floorMat;
-const floor=(x,y,z,w,dp,g)=>{const m=new T.Mesh(new T.PlaneGeometry(w,dp),wood);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.userData.well=1;g.add(m)};
-floor(0,.0015,-25,48,26,G[0]);
-const slab=(y,c,x1,x2,z1,z2,g,lv)=>{const m=mesh(BG,c,x2-x1,.12,z2-z1,(x1+x2)/2,y-.066,(z1+z2)/2,g);m.s=1;m.userData.well=1;solids.push({x1,x2,z1,z2,y0:y-.126,y1:y-.006,lv});if(lv===1){const pg=new T.PlaneGeometry(x2-x1,z2-z1),uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/2.4,uv.getY(i)*(z2-z1)/2.4);const p=new T.Mesh(pg,floorMat);p.rotation.x=-Math.PI/2;p.position.set((x1+x2)/2,y-.003,(z1+z2)/2);p.userData.well=1;g.add(p)}};
-for(const[l,cx,c]of[[1,STAIRS[0].cx,0xdfb67c],[2,STAIRS[1].cx,0xe1cda9]]){const a=cx-1.2,b=cx+1.2,y=l*FH;for(const q of[[-19.8,a,-37.8,-12.2],[b,19.8,-37.8,-12.2],[a,b,-28.3,-12.2],[a,b,-37.8,-35.8]])slab(y,c,...q,G[l],l)}
-for(const x of[-5.5,5.5])if(x>0)floor(x,FH+.003,-27.55,2.4,1.5,G[1]);for(const st of STAIRS){const b=st.l*FH;floor(st.cx,b+.004,STAIR.startZ+.75,2.4,1.5,G[st.l]);floor(st.cx,b+FH+.004,STAIR.startZ-STAIR.run-STAIR.landing/2,2.4,STAIR.landing,G[st.l+1])}
-G.forEach(g=>{for(const o of[...g.children]){if(!o.isInstancedMesh||!o.userData.cullCell)continue;const keep=[],m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),k=new T.Vector3();
- for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.decompose(p,q,k);if(k.x<8&&k.z<9&&p.z<-27&&STAIRS.some(t=>Math.abs(p.x-t.cx)<4))keep.push(m.clone())}
- if(!keep.length)continue;const c=new T.InstancedMesh(o.geometry,o.material,keep.length);keep.forEach((a,i)=>c.setMatrixAt(i,a));c.frustumCulled=false;c.visible=false;c.userData={well:1,clone:1};g.add(c)}});
+const wood=window.floorMat;
+const plank=(y,x1,x2,z1,z2,g)=>{const pg=new T.PlaneGeometry(x2-x1,z2-z1),p=pg.attributes.position,uv=pg.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(p.getX(i)+(x1+x2)/2)/2.4,(p.getY(i)-(z1+z2)/2)/2.4);const m=new T.Mesh(pg,wood);m.rotation.x=-Math.PI/2;m.position.set((x1+x2)/2,y+.045,(z1+z2)/2);m.userData={well:1,dyn:1};g.add(m)};
+plank(0,-23.9,23.9,-38,-12,G[0]);
+for(const[l,cx,c]of[[1,STAIRS[0].cx,0xdfb67c],[2,STAIRS[1].cx,0xe1cda9]]){const a=cx-1.2,b=cx+1.2,y=l*FH;for(const[x1,x2,z1,z2]of[[-19.8,a,-37.8,-12.2],[b,19.8,-37.8,-12.2],[a,b,-28.3,-12.2],[a,b,-37.8,-35.8]]){const m=mesh(BG,c,x2-x1,.12,z2-z1,(x1+x2)/2,y-.066,(z1+z2)/2,G[l]);m.s=1;m.userData.well=1;solids.push({x1,x2,z1,z2,y0:y-.126,y1:y-.006,lv:l});if(l===1)plank(y,x1,x2,z1,z2,G[l])}}
+for(const st of STAIRS)for(const l of[0,1]){const x=st.cx,y=l*FH;for(const[c,h,u]of[[0x6f9993,1,0],[W,FH-1,1]]){const m=mesh(BG,c,4.4,h,.2,x,y+u+h/2,-37.9,G[l]);m.userData={well:1,dyn:1}}solids.push({x1:x-2.2,x2:x+2.2,z1:-38,z2:-37.8,y0:y,y1:y+FH,lv:l})}
+let good=null;const safety=fadeNear;fadeNear=dt=>{safety(dt);const inB=Math.abs(px)<24&&pz<-12&&pz>-38;
+ if(good&&inB&&(py<-.3||py<good.y-3)){px=good.x;py=good.y;pz=good.z;vx=vy=vz=0}else if(vy===0&&py>-.1&&py<=floorAt()+.05)good={x:px,y:py,z:pz}};
+const big=k=>Math.max(k.x,k.z)>=1.5||k.y>=2;
+G.forEach(g=>{const items=[],m=new T.Matrix4(),p=new T.Vector3(),q=new T.Quaternion(),k=new T.Vector3();
+ for(const o of g.children){if(o.geometry!==BG)continue;if(!o.isInstancedMesh){if(big(o.scale))o.userData.well=1;continue}
+  if(o.userData.well||!o.material.color)continue;for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);m.decompose(p,q,k);if(big(k))items.push([m.clone(),o.material.color])}}
+ if(!items.length)return;const c=new T.InstancedMesh(BG,new T.MeshToonMaterial(),items.length);items.forEach(([a,col],i)=>{c.setMatrixAt(i,a);c.setColorAt(i,col)});c.frustumCulled=false;c.visible=false;c.userData={clone:1};c.s=1;g.add(c)});
+mesh(BG,0x9a9a98,47.8,.1,26,0,-.07,-25,G[0]).userData={well:1,dyn:1};
+const npc=fadeNear;fadeNear=dt=>{npc(dt);for(const o of[...people.map(p=>p.g),aikoRoot])o.visible=Math.abs(o.position.y-py)<3};
 const el=$('arrow'),v=new T.Vector3();
 arrow=()=>{let g=goal();if(!g||busy||cine){el.hidden=true;return}
  const up=g.y-py>2,down=py-g.y>2;let tx=g.x,ty=g.y,tz=g.z;
