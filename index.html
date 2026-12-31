@@ -1446,15 +1446,16 @@ aikoAnimT+=dt;aikoAcc+=dt;if(aikoAcc>=.1||Math.hypot(px-aikoRoot.position.x,pz-a
 const nearNow=py<2&&dist<(aikoNear?3:2.5);if(nearNow&&!aikoNear)wave=1.6;aikoNear=nearNow;const walking=window.__aikoSeated?false:patrol(aikoRoot,aikoWalk,AIKO_PTS,AIKO_BOX,talk=='Aiko'||nearNow||wave>0,adt);if(walking)aikoPh+=adt*4.5;walkW+=((walking?1:0)-walkW)*Math.min(1,adt*6);
 const da=!walking&&(talk=='Aiko'||nearNow)?Math.atan2(px-r.x,pz-r.z)-aikoRoot.rotation.y:0;aikoRoot.rotation.y+=Math.atan2(Math.sin(da),Math.cos(da))*Math.min(1,adt*5);
 wave=Math.max(0,wave-adt);const wv=talk=='Aiko'?0:Math.max(0,Math.min(1,wave*3,(1.6-wave)*4)),ph=aikoPh,sn=Math.sin(ph)*walkW,br=Math.sin(t*2),g=0;if(talk=='Aiko')walkW=0;
+if(av.userData.y0===undefined)av.userData.y0=av.position.y;av.position.y=av.userData.y0-(window.__aikoSeated?.32:0);if(window.__aikoSeated)aikoRoot.rotation.y=-PI/2;
 for(let bi=0;bi<AB.length;bi++){AB[bi].position.copy(aikoBind[bi].p);AB[bi].quaternion.copy(aikoBind[bi].q);AB[bi].scale.copy(aikoBind[bi].s)}
 AB[0].position.y=-.03+Math.abs(Math.cos(ph))*.012*walkW;AB[1].rotation.z=br*.012;AB[2].rotation.set(0,nearNow||walking?0:Math.sin(t*.6)*.25,g*Math.sin(t*7)*.05);
 AB[3].rotation.set(.68+br*.025,0,-sn*.3);AB[4].rotation.z=g*(.5+Math.sin(t*4)*.25);
 AB[5].rotation.set(-.38-br*.025+wv*1.77,0,sn*.1);AB[6].rotation.x=wv*(.6+Math.sin(t*11)*.4);
-AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math.cos(ph))*.6*walkW;AB[10].rotation.z=-Math.max(0,-Math.cos(ph))*.6*walkW;if(window.__aikoSeated){AB[7].rotation.x=1.08;AB[9].rotation.x=1.08;AB[8].rotation.x=-1.18;AB[10].rotation.x=-1.18;}
+AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math.cos(ph))*.6*walkW;AB[10].rotation.z=-Math.max(0,-Math.cos(ph))*.6*walkW;if(window.__aikoSeated){AB[7].rotation.z=AB[9].rotation.z=1.45;AB[8].rotation.z=AB[10].rotation.z=-1.45;}
 aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22)}
 
 const inside=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairState=inside?currentStair():null,onLeftStair=!!stairState&&stairState.l===0,onRightStair=!!stairState&&stairState.l===1;
-near=null;let best=2.8;for(const a of acts){if(!a.label||!a.label())continue;const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
+near=null;let best=2.8;for(const a of acts){if(!a.label||!a.label())continue;const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(a.pri&&d<3.2)d-=10;if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
 $('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textContent!==l)$('act').textContent=l}
 
 if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}
@@ -5418,7 +5419,7 @@ camBoxes=null;
     x.fillStyle='#30233b';x.font='bold 62px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('!',48,49);
     const mat=new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthTest:true,depthWrite:false});
     mat.sizeAttenuation=false;
-    const m=new T.Sprite(mat);m.scale.set(.42,.42,1);m.position.y=2.45;m.userData.pulseMarker=true;p.g.add(m);p.marker=m;
+    const m=new T.Sprite(mat);m.scale.set(.07,.07,1);m.position.y=2.45;m.userData.pulseMarker=true;p.g.add(m);p.marker=m;
   });
 
   // New story version resets only saved chapter progression, not the world/map.
@@ -5444,7 +5445,7 @@ camBoxes=null;
     ['Return to Mr. Sato','Kurohama High • Entrance']
   ];
   const classroomEntry={x:-15.33,z:-13.65};
-  const aikoDesk={x:-17.6,z:-21.0};
+  const aikoDesk={x:-17.5,z:-20.35};
   const haruSeat={x:-12.05,z:-20.0};
   const teacherDesk={x:-21.4,z:-17.0};
   const cafeteriaEntry={x:12.8,z:-17};
@@ -5478,7 +5479,7 @@ camBoxes=null;
     $('mini').title='Classroom 1-B destination';$('mini').setAttribute('aria-label','Minimap: destination Classroom 1-B');$('mini').querySelector('b').textContent='1-B';$('mini').querySelector('i').classList.add('classroom-pin');
   }
   let lastProgress=performance.now(),hintShown=0;
-  function gated(act,step,label,fn){act.label=()=>S.c1Step===step?label:'';act.go=()=>{if(S.c1Step===step)fn();};}
+  function gated(act,step,label,fn){act.label=()=>S.c1Step===step?label:'';act.go=()=>{if(S.c1Step===step)fn();};act.pri=1;}
   const sayOnce=(key,n)=>{if(S[key])return;S[key]=1;setStep(n);};
 
   // Three short subtitle beats. Each corresponding MP3 is used if it loads; missing files fall back to 3.5 seconds.
@@ -5566,12 +5567,12 @@ camBoxes=null;
   function beginTeacherEntrance(){
     if(S.c1Step!==3||S.c1TeacherSpoke)return;
     const talkNow=()=>{S.c1TeacherSpoke=1;
-      say('Mr. Sato','Good morning, Haru. I’m Mr. Sato, your homeroom teacher. I hope you settle in and enjoy your first day at Kurohama.',[
-        ['I’ll do my best, sir.',()=>setStep(4)],
-        ['Thank you, Mr. Sato.',()=>setStep(4)]
+      say('Mr. Sato','Good morning, everyone. We have a new classmate today. This is Haru. Please make him feel welcome.',[
+        ['Nice to meet you all.',()=>lunch()],
+        ['I’ll do my best.',()=>lunch()]
       ]);
     };
-    window.satoEnter?window.satoEnter(talkNow):talkNow();
+    talkNow();
   }
   // Reloading during his walk must not leave the seat step stuck.
   if(S.c1Step===3){S.seatChoice='';S.c1TeacherSpoke=0;}
@@ -5602,6 +5603,39 @@ camBoxes=null;
     ]);
   });
 
+  const lunch=()=>{setStep(4);say('','Lunch break! Your classmates head to the cafeteria and the rooftop.',[['Let’s go',()=>{}]]);};
+  const mat=c=>new T.MeshToonMaterial({color:c});
+  function student(hair,top){
+    const g=new T.Group(),part=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m};
+    part(new T.BoxGeometry(.36,.5,.22),top,0,.82,0);part(new T.SphereGeometry(.17,10,8),0xf1c7a5,0,1.27,0);
+    part(new T.SphereGeometry(.185,10,8,0,Math.PI*2,0,1.6),hair,0,1.3,-.02);
+    const legs=[-.1,.1].map(x=>[part(new T.BoxGeometry(.13,.13,.4),0x2c3350,x,.56,.2),part(new T.BoxGeometry(.12,.52,.12),0x2c3350,x,.3,.38)]);
+    g.pose=sit=>{legs.forEach(([a,b])=>{a.visible=sit;b.position.z=sit?.38:0;b.scale.y=sit?1:1.1});g.position.y=sit?0:.02};
+    scene.add(g);return g;
+  }
+  const up=2*FH;
+  // [name, class seat x, z, lunch x, y, z, line]
+  const mates=[
+    ['Yui',-14.7,-20.35,10,0,-16,'Sit with us! The melon bread is great today.'],
+    ['Kenta',-14.7,-16.55,11,0,-19,'So you’re the new guy? Join our club sometime.'],
+    ['Emi',-17.5,-14.55,15.5,0,-17,'Mr. Sato is strict, but fair.'],
+    ['Hana',-14.7,-14.55,-4,up,-17,'The view up here is the best part of school.'],
+    ['Daichi',-11.9,-16.55,-4,up,-14.5,'Some people say they hear bells after class.'],
+    ['Sora',-11.9,-14.55,-8,up,-14,'Welcome to Class 1-B, Haru.']
+  ].map(([n,cx,cz,lx,ly,lz,line],i)=>{
+    const g=student([0x2a1d18,0x5b3a29,0x1c1c28][i%3],[0x2f3f6e,0x34477a][i%2]);
+    const a={x:lx,z:lz,y:ly,r:2.4,label:()=>S.c1Step>=4?'Talk to '+n:'',go(){say(n,line,[['See you around.',()=>{}]])}};acts.push(a);
+    return{g,cx,cz,lx,ly,lz};
+  });
+  const roofAiko={x:-8,z:-17,y:up,r:2.4,label:()=>S.c1Step>=4?'Talk to Aiko':'',go(){say('Aiko','My crystal is quiet up here. Let’s eat before the bell.',[['Sounds good.',()=>{}]])}};acts.push(roofAiko);
+  function classTick(){
+    const inClass=S.c1Step<4;window.__inClass=inClass;window.__aikoSeated=inClass;
+    mates.forEach(m=>{m.g.pose(inClass);m.g.position.x=inClass?m.cx:m.lx;m.g.position.z=inClass?m.cz:m.lz;if(!inClass)m.g.position.y=m.ly;m.g.rotation.y=inClass?-Math.PI/2:Math.PI/2;m.g.visible=Math.abs(m.g.position.y-py)<3;});
+    if(inClass)aikoRoot.position.set(aikoDesk.x,0,aikoDesk.z);else aikoRoot.position.set(roofAiko.x,up,roofAiko.z);
+    const r=people.find(p=>p.name==='Ren');
+    if(r){r.g.position.x=r.x=inClass?-17.5:12.8;r.g.position.z=r.z=inClass?-16.55:-17;renAct.x=r.x;renAct.z=r.z;}
+  }
+
   function syncMarkers(){
     const step=S.c1Step;
     for(const p of [teacher,people.find(q=>q.name==='Ren'),people.find(q=>q.name==='Mika'),{g:aikoRoot}]){
@@ -5625,6 +5659,7 @@ camBoxes=null;
     return null;
   };
   mission=function(){
+    classTick();
     if(!S.c1Complete&&!busy&&!window.__openingActive){
       if(S.c1Step===1&&py<2&&Math.hypot(px-classroomEntry.x,pz-classroomEntry.z)<3.6)setStep(2);
       else if(S.c1Step===4&&py<2&&Math.hypot(px-cafeteriaEntry.x,pz-cafeteriaEntry.z)<4.2)setStep(5);
@@ -5655,7 +5690,7 @@ camBoxes=null;
     }],['Cancel',()=>{}]]);
   };
 
-  updateObjective();syncMarkers();
+  updateObjective();classTick();syncMarkers();
   // Close the legacy welcome dialogue; the cinematic is now the first content the player sees.
   clearInterval(tw);tw=0;$('dlg').hidden=true;busy=false;talk='';w.classList.remove('dialogue-active');
   if(!S.c1CutsceneDone&&S.c1Step===0)startOpening();
@@ -5716,7 +5751,16 @@ const turn=(o,to,dt)=>{const d=to-o.rotation.y;o.rotation.y+=Math.atan2(Math.sin
 const nearTo=(c,was)=>py<2&&Math.hypot(px-c.g.position.x,pz-c.g.position.z)<(was?4.5:4);
 const R=actor('Ren','assets/ren_rigged.glb',1.7),M=actor('Mr. Sato','assets/sato_rigged.glb',1.75);
 let renNear=false,waved=false,waving=false;
+let legs=null;const Q=new T.Quaternion(),AX=new T.Vector3();
+function sitRen(sit){
+  if(!legs){legs=[];const hi=/(upleg|upperleg|upper_leg|thigh)/i,lo=/(shin|calf|lowerleg|lower_leg|leg)/i;
+    R.g.traverse(o=>{if(o.isBone){if(hi.test(o.name))legs.push([o,-1.5,o.quaternion.clone()]);else if(lo.test(o.name))legs.push([o,1.5,o.quaternion.clone()])}});}
+  for(const[b,a,base]of legs){b.quaternion.copy(base);if(!sit)continue;b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(Q).invert();AX.set(Math.cos(R.g.rotation.y),0,-Math.sin(R.g.rotation.y)).applyQuaternion(Q);b.quaternion.premultiply(Q.setFromAxisAngle(AX,a));}
+  return legs.length>0;
+}
 function updateRen(dt){
+  if(R&&R.mixer&&window.__inClass){R.g.rotation.y=-PI/2;R.play('Idle');R.mixer.update(dt);R.g.position.y=sitRen(true)?FLOOR-.35:FLOOR;return}
+  if(R&&legs)sitRen(false);
   if(!R)return;R.g.position.y=FLOOR;renNear=nearTo(R,renNear);
   turn(R.g,renNear?Math.atan2(px-R.g.position.x,pz-R.g.position.z):0,dt);
   if(!R.mixer)return;
@@ -5752,7 +5796,7 @@ function updateSato(dt){
     }
   }else if(S.c1Complete||S.c1Step>=11){
     pos.set(GATE[0],0,GATE[1]);satoNear=nearTo(M,satoNear);turn(g,satoNear?Math.atan2(px-pos.x,pz-pos.z):0,dt);M.play('Idle');
-  }else if(S.c1Step>=4||(arrived&&S.c1Step===3)){
+  }else if(true){
     pos.set(PATH[3][0],FLOOR,PATH[3][1]);turn(g,PI/2,dt);M.play('Idle');
   }else{arrived=false;pos.set(PATH[0][0],-50,PATH[0][1])} // not arrived yet: parked out of sight, no collision
   g.userData.chapterVisible=pos.y>-1; // the chapter script hides him unless this is true
