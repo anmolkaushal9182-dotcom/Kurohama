@@ -71,6 +71,35 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
  #debugToggle{left:7px;bottom:7px;width:26px;height:26px;min-height:26px}
 }
 @media(max-height:430px) and (orientation:landscape){#hp{display:none}#dlg{max-height:55%;bottom:5px}#obj{max-width:38vw}}
+
+/* Targeted landscape dialogue fixes: bounded panel, scrollable choices, separate settings control. */
+#dlg{box-sizing:border-box;display:flex;flex-direction:column;max-height:min(46vh,260px);overflow:hidden;padding:8px 10px;bottom:6px;}
+#dlg>b{flex:0 0 auto;align-self:flex-start}
+#dlg>p{flex:0 0 auto;margin:5px 0 7px;min-height:0;line-height:1.32;}
+#dlg>div{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 2px 3px;}
+#dlg>div button{min-height:36px;margin-top:5px;padding:7px 10px;font-size:13px;}
+#debugToggle{z-index:20;}
+#w.dialogue-active #debugToggle,#w.dialogue-active #debugPanel{display:none!important;}
+#w.dialogue-active #obj,#w.dialogue-active #mini{display:none!important;}
+@media(max-height:430px) and (orientation:landscape){
+ #dlg{max-height:calc(100dvh - 12px);height:auto;bottom:6px;padding:6px 8px;font-size:12px;}
+ #dlg>p{margin:3px 0 5px;line-height:1.25;}
+ #dlg>div button{min-height:32px;margin-top:4px;padding:5px 8px;font-size:12px;}
+ #debugToggle{right:7px;top:7px;left:auto;bottom:auto;}
+ #debugPanel{right:40px;top:7px;left:auto;bottom:auto;}
+ #w.dialogue-active #debugToggle,#w.dialogue-active #debugPanel{display:none!important;}
+}
+
+/* Focused fixes: story-step alignment, occluded markers and landscape dialogue fit */
+#w.dialogue-active #obj,#w.dialogue-active #mini{display:none!important;opacity:0!important;visibility:hidden!important}
+#dlg{box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100dvh - 12px);overflow:hidden;padding:9px 11px}
+#dlg p{flex:0 0 auto;margin:5px 0 7px;min-height:0;line-height:1.35}
+#dlg>div{flex:1 1 auto;min-height:0;max-height:38vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 2px 3px}
+#dlg button{min-height:36px;margin-top:5px;padding:7px 10px;line-height:1.2}
+#debugToggle{left:50%;right:auto;top:8px;bottom:auto;transform:translateX(-50%);z-index:12}
+#debugPanel{left:50%;right:auto;top:44px;bottom:auto;transform:translateX(-50%);z-index:12}
+#w.dialogue-active #debugToggle,#w.dialogue-active #debugPanel{display:none!important}
+@media (orientation:landscape){#dlg{top:auto;bottom:max(5px,env(safe-area-inset-bottom));max-height:calc(100dvh - 10px);padding:7px 9px}#dlg p{margin:3px 0 5px;line-height:1.25}#dlg>div{max-height:34vh}#dlg button{min-height:32px;margin-top:4px;padding:6px 9px;font-size:12px}#debugToggle{top:6px}#debugPanel{top:40px}}
 </style></head><body>
 <div id="loading" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1b1430;color:#fff;font:bold 18px sans-serif">Loading Kurohama High…</div>
 <script>
@@ -1396,7 +1425,7 @@ AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math
 aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22)}
 
 const inside=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairState=inside?currentStair():null,onLeftStair=!!stairState&&stairState.l===0,onRightStair=!!stairState&&stairState.l===1;
-near=null;let best=2.8;for(const a of acts){const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
+near=null;let best=2.8;for(const a of acts){if(!a.label||!a.label())continue;const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
 $('act').hidden=busy||!near;if(near){const l=near.label();if($('act').textContent!==l)$('act').textContent=l}
 
 if(cine)film(dt);else{if((mT+=dt)>.2){mT=0;mission()}
@@ -5356,7 +5385,7 @@ camBoxes=null;
     const marker=document.createElement('canvas');marker.width=96;marker.height=96;const ctx=marker.getContext('2d');
     ctx.fillStyle='#f4c542';ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.beginPath();ctx.arc(48,48,39,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle='#30233b';ctx.font='bold 62px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',48,49);
-    const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(marker),transparent:true,depthTest:false}));sprite.scale.set(.62,.62,1);sprite.position.y=2.55;p.g.add(sprite);
+    const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(marker),transparent:true,depthTest:true,depthWrite:false}));sprite.scale.set(.62,.62,1);sprite.position.y=2.55;p.g.add(sprite);p.marker=sprite;
   });
   if(!aoi||!aoiAct||!renAct||!mikaAct||!teacherAct){
     console.error('Chapter 1 story patch: required school characters or actions were not found.');
@@ -5405,14 +5434,17 @@ camBoxes=null;
     aoiAct.x=x;aoiAct.z=z;aoiAct.y=0;aoiAct.r=3.5;
   }
   function syncAoi(step){
+    // Each tour stop is on open floor, offset from the nearby wall/fixture line.
+    // Step 2 belongs to Aiko; Aoi waits away from the interaction point and is hidden.
     const stops={
-      0:[-3.1,9.25],
-      1:[-2.45,-12.85],
-      2:[-3.5,-21.6],
-      3:[0,2.7],
-      13:[-3.1,9.25]
+      0:[-3.1,9.25],       // entrance hall
+      1:[-19.5,-15.5],     // shoe lockers, clear of the west wall and cubbies
+      2:[3.0,-16.0],       // waiting point while the player talks to Aiko
+      3:[-3.5,-19.2],      // notice board, on the open corridor side
+      13:[-3.1,9.25]       // entrance gate
     };
-    const p=stops[step];if(p)placeAoi(p[0],p[1]||0);
+    const p=stops[step];if(p)placeAoi(p[0],p[1]);
+    if(aoi.marker)aoi.marker.visible=[0,1,3,13].includes(step);
   }
   function updateObjective(){
     if(S.c1Complete||S.c1Step>=14){
@@ -5468,7 +5500,7 @@ camBoxes=null;
   }
 
   // Relocate Aoi along the existing tour stops and gate her dialogue by story step.
-  aoiAct.label=()=>S.c1Step===1?'Talk to Aoi at the shoe lockers':S.c1Step===2?'Talk to Aoi at the notice board':S.c1Step===3?'Talk to Aoi in the courtyard':S.c1Step===13?'Talk to Aoi at the gate':'Talk to Aoi';
+  aoiAct.label=()=>S.c1Step===2?'':S.c1Step===1?'Talk to Aoi at the shoe lockers':S.c1Step===3?'Talk to Aoi at the notice board':S.c1Step===13?'Talk to Aoi at the entrance':S.c1Step===0?'Talk to Aoi at the entrance':S.c1Step===4?'Talk to Aoi in the courtyard':'';
   aoiAct.go=function(){
     const step=S.c1Step;
     if(step===0)return say('Aoi',"Hey, you must be Haru! I'm Aoi, the class representative. Welcome to Kurohama High. I'll show you around before homeroom.",[['Thanks. Lead the way.',()=>setStep(1)]]);
