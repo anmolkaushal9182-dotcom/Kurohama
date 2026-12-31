@@ -89,7 +89,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
 const scene=new T.Scene(),sky=scene.background=new T.Color(0x7fc9ff);scene.fog=new T.Fog(0x7fc9ff,70,110);
-const PRMAX=1,PRMIN=.7;let lowSec=0,warm=0,PR=.85,fN=0,fT=0,fpsElapsed=0,rafHz=120,renderMode='Adaptive',scaleClock=0,renderGate=0,lastRender=0,renderFps=0,renderCount=0,accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/120,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
+const PRMAX=1,PRMIN=.8;let lowSec=0,warm=0,PR=.9,fN=0,fT=0,fpsElapsed=0,rafHz=120,renderMode='Adaptive',scaleClock=0,renderGate=0,lastRender=0,renderFps=0,renderCount=0,accumulator=0,aikoAcc=0,mT=1,camD=4.5,capY=30,talk='';const FIXED_STEP=1/120,dtSamples=new Float32Array(5);let dtSum=0,dtIndex=0,dtCount=0;const cam=new T.PerspectiveCamera(60,1,.15,180),ren=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});ren.setPixelRatio(PR);ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;ren.shadowMap.needsUpdate=false;
 ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.NoToneMapping;ren.toneMappingExposure=1.12;ren.physicallyCorrectLights=true;w.prepend(ren.domElement);
 function size(){ren.setSize(w.clientWidth,w.clientHeight);cam.aspect=w.clientWidth/w.clientHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
 const names=[];let LV=0;const G=[new T.Group(),new T.Group(),new T.Group()],bk={},doorsY=[0,4];G.forEach(g=>scene.add(g));function label(t,p,y,isName=true){const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');g.font='bold 30px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(t,128,34);g.fillStyle='#fff';g.fillText(t,128,34);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(3,.56,1);s.position.y=y;p.add(s);if(isName){s.material.sizeAttenuation=false;s.material.depthTest=true;s.visible=false;names.push({s,hw:g.measureText(t).width/4})}}
@@ -137,7 +137,7 @@ function d(x,z,wx,wz,h,c,y=0,hit=true){y+=LV*FH;(bk[LV+'|'+c]||(bk[LV+'|'+c]=[])
 const W=0xf3e5d0,SKYC=0x78b7e8,LAMP=0xfffff0,DK=0x3a3348,WD=0x9a6843,GL=0x4b8fc8,WH=0xf0e5d4,GR=0x8b90a0;
 function slide(x,z,name){const y=LV*FH,m=mesh(BG,0x9c6b4a,2.4,2.4,.2,x,y+1.2,z,G[LV]);(window.allSlideDoors||(window.allSlideDoors=[])).push(m);if(name.startsWith('Classroom'))(window.classSlides||(window.classSlides=[])).push(m);{const h=new T.Mesh(BG,toon(DK));h.scale.set(.017,.1,1.4);h.position.set(-.38,-.06,0);m.add(h)}solids.push(m.s={x1:x-1.2,x2:x+1.2,z1:z-.12,z2:z+.12,y0:y,y1:y+2.4,lv:LV});acts.push({x,z,y,label:()=>m.s.open?'Close door':'Open '+name,go(){m.s.open=!m.s.open;markShadowDirty();m.position.x=x+(m.s.open?2.3:0);beep(180,.15,.1)}})}
 // corridor wall with sliding door and windows, from a to b
-function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,0x6f9993);d(m,z,w,.1,2.2,GL,1);d(m,z,w,.3,1.8,W,3.2);for(let x=l;x<=r;x+=2.2)d(x,z,.12,.34,2.2,DK,1,false)}d(dx,z,2.4,.3,2.6,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
+function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,0x6f9993);d(m,z,w,.1,2.2,GL,1);d(m,z,w,.3,2.05,W,3.2);for(let x=l;x<=r;x+=2.2)d(x,z,.12,.34,2.2,DK,1,false)}d(dx,z,2.4,.3,2.85,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
 function lights(){}
 const PL={},put=(n,x,z,s,r,y=0)=>(PL[LV+'|'+n]||(PL[LV+'|'+n]=[])).push([x,LV*FH+y,z,s*({'school-desk':.936,'school-chair':.833,'teacher-desk':.71,'old-school-desk':.88,'school-lockers':.56}[n]||1),r]),hid=(x,z,wx,wz,h,y=0)=>solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:LV*FH+y,y1:LV*FH+y+h,lv:LV});
 const TEACH=[],ITEMS=['Books','Apple','Pencil_Pot','Notebook','Pencil','Ruler','Set_Square','Eraser','Sharpener','Scissors','Calculator'],stuff=(x,z,y)=>{for(let n=1+(rnd()*3|0);n--;)put(ITEMS[rnd()*ITEMS.length|0],x+(rnd()-.5)*.4,z+(rnd()-.5)*.7,1.25,rnd()*6.28,y)};let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,chair=(x,z,r)=>{hid(x,z,.5,.5,.6);put('school-chair',x,z,1.2,r+(rnd()-.5)*.25);if(rnd()<.2)put('school-bag',x+.55,z,1.1,rnd()*6.28)};
@@ -288,14 +288,9 @@ function buildStraightStair(st){
 }
 for(const st of STAIRS)buildStraightStair(st);
 
-// Roof access is a hinged door at the end of the second flat landing, never an open hatch.
-LV=2;{
- const st=STAIRS[1],x=st.cx,z=STAIR.startZ-STAIR.run+STAIR.landing+.35;
- d(x-.85,z,.7,.18,2.5,W,0,false);d(x+.85,z,.7,.18,2.5,W,0,false);d(x,z,1.0,.18,.22,W,2.28,false);
- const roofDoor=mesh(BG,0x9c6b4a,1.0,2.2,.09,x,2*FH+1.1,z,G[2]);
- const doorSolid={x1:x-.5,x2:x+.5,z1:z-.06,z2:z+.06,y0:2*FH,y1:2*FH+2.2,lv:2};roofDoor.s=doorSolid;solids.push(doorSolid);
- acts.push({x,z,y:2*FH,label:()=>doorSolid.open?'Close Roof Exit':'Open Roof Exit',go(){doorSolid.open=!doorSolid.open;roofDoor.position.x=x+(doorSolid.open?1.12:0);markShadowDirty();beep(180,.15,.1)}});
-}
+// Roof stairwell: open doorway at the arrival end, no door.
+LV=2;{const x=STAIRS[1].cx,z0=STAIR.startZ,z1=z0-STAIR.run;
+ for(const k of[-1,1])d(x+k*1.36,(z0+z1)/2,.16,STAIR.run,3.35,W);d(x,z0+.06,2.88,.12,3.35,W);}
 LV=0;
 LV=2;for(let x=-19.5;x<20;x++)for(const[z,l]of[[-17,10],[-25,6],[-33,10]]){if((z==-33||z==-25)&&x>3.5&&x<7.5)continue;d(x,z,1,l,.25,0xe1cda9,-.25)}for(const x of[4.5,5.5,6.5])d(x,-24.4,1,4.8,.25,0xe1cda9,-.25)
 // Exterior roof-edge perimeter rails; stair openings remain clear at both landing exits.
@@ -850,7 +845,7 @@ ceilingGroup=new T.Group();ceilingGroup.name='Interior Ceilings';scene.add(ceili
 {const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle='#e9e1d3';g.fillRect(0,0,64,64);g.strokeStyle='#c5b9a8';g.lineWidth=3;g.strokeRect(0,0,64,64);
 const U=4.2,V=FH+4.2,CE=[[4.99,-3.05,3.05,-22,-12.2],[U,-19.8,-3.05,-28.3,-12.2],[U,3.05,19.8,-28.3,-12.2],[U,-3.05,3.05,-28.3,-22],[V,-19.8,4,-28.3,-12.2],[V,7,19.8,-28.3,-12.2],[V,4,7,-26.8,-12.2]];
 for(const[y,cx]of[[U,STAIRS[0].cx],[V,STAIRS[1].cx]]){const a=cx-1.5,b=cx+1.5,z0=STAIR.startZ,z1=z0-STAIR.run,openEnd=z0;for(const q of[[-19.8,a,-37.8,openEnd],[b,19.8,-37.8,openEnd]])CE.push([y,...q]);}
-for(const[y,x1,x2,z1,z2]of CE){const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Interior Ceiling Panel';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
+for(const[y,x1,x2,z1,z2]of CE){const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Interior Ceiling Panel';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
 // Closed overhead canopy at the roof access prevents sky visibility from the upper flight.
 {const st=STAIRS[1],x1=st.cx-1.65,x2=st.cx+1.65,z1=STAIR.startZ-STAIR.run-STAIR.landing-.55,z2=STAIR.startZ+.8,y=2*FH+3.35;const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set((x2-x1)/2,(z2-z1)/2);const m=new T.Mesh(new T.PlaneGeometry(x2-x1,z2-z1),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));m.rotation.x=PI/2;m.position.set((x1+x2)/2,y,(z1+z2)/2);m.name='Roof Stair Access Ceiling';ceilingGroup.add(m);cameraBlockers.push({x1,x2,z1,z2,y0:y-.08,y1:y+.08});}
 // Camera-only floor bounds preserve the opening while preventing camera passage through slabs.
@@ -1212,7 +1207,7 @@ function lobbyView(on){
   if(!o.userData.lobby&&o.visible){o.visible=false;lobbyHidden.push(o)}}}
 function cullFloors(){
  const ins=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairNow=ins?currentStair():null;
- const activeFloor=stairNow?stairNow.l:(py<FH-.6?0:py<2*FH-.6?1:2),active=new Set(stairNow?[stairNow.l,stairNow.l+1]:[activeFloor]);
+ const activeFloor=stairNow?stairNow.l:(py<FH-.6?0:py<2*FH-.6?1:2),active=new Set(stairNow?[stairNow.l,stairNow.l+1]:[activeFloor]);if(STAIRS.some(q=>Math.abs(px-q.cx)<6&&pz<-24))active.add(activeFloor-1).add(activeFloor+1);
  lobbyView(!ins&&Math.abs(px)<22&&pz>=-10.75&&pz<22);
  const cellRadius=stairNow?14:24;
  for(let l=0;l<G.length;l++){
@@ -1271,8 +1266,8 @@ function floorAt(){let f=0;for(const s of solids)if(!s.open&&!s.rail&&px>s.x1-.2
 let sceneStatsTimer=0,sceneStatsLogged=false;
 function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
 function logSceneBuilderStats(){const rows={};let total=0,visible=0,instances=0;scene.traverse(o=>{if(!o.isMesh)return;total++;let shown=true,a=o;while(a){shown=shown&&a.visible;a=a.parent}if(shown)visible++;if(o.isInstancedMesh)instances++;a=o;while(a.parent&&a.parent!==scene)a=a.parent;const key=a.name||a.type||'Scene Root';(rows[key]||(rows[key]={meshes:0,visible:0,instances:0})).meshes++;if(shown)rows[key].visible++;if(o.isInstancedMesh)rows[key].instances++});console.log('[Kurohama] Scene meshes:',total,'visible:',visible,'instanced meshes:',instances,'box buckets:',boxBucketCount);console.table(rows)}
-let due=0,calls=0,tris=0,good=0,hold=0,stk=0;function loop(t){raf=requestAnimationFrame(loop);if(t<due-4)return;due+=25;if(due<t+12)due=t+25;const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt=rawDt;accumulator=0;
-fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;if(!document.hidden&&fpsElapsed<1500){let n=PR;if(hold>0)hold--;if(fps<38){n=Math.max(PRMIN,PR-.05);good=0;hold=20}else if(fps>=39.5){if(++good>=3&&!hold){n=Math.min(PRMAX,PR+.05);good=0}}else good=0;n=Math.round(n*100)/100;if(n!==PR){PR=n;ren.setPixelRatio(PR);size()}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+calls+' calls · '+Math.round(tris/1000)+'k tri';}
+let low=0,due=0,calls=0,tris=0,good=0,hold=0,stk=0;function loop(t){raf=requestAnimationFrame(loop);if(t<due-4)return;due+=25;if(due<t+12)due=t+25;const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt=rawDt;accumulator=0;
+fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;if(!document.hidden&&fpsElapsed<1500){let n=PR;if(hold>0)hold--;if(fps<38){good=0;if(++low>=2){n=Math.max(PRMIN,PR-.05);low=0;hold=3}}else if(fps>=39.5){low=0;if(++good>=3&&!hold){n=Math.min(PRMAX,PR+.05);good=0}}else{good=0;low=0}n=Math.round(n*100)/100;if(n!==PR){PR=n;ren.setPixelRatio(PR);size()}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+calls+' calls · '+Math.round(tris/1000)+'k tri';}
 let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(x,z);if(m>1){x/=m;z/=m;m=1}if(busy)m=0;
 const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;collide()}}
@@ -5543,6 +5538,8 @@ const list=[window.classDoor,...(window.allSlideDoors||[])].filter((v,i,a)=>v&&a
  const root=new T.Group(),hinge=new T.Group();root.position.set(x,y,z);root.rotation.y=ax?-Math.PI/2:0;root.userData.dyn=1;
  const box=(p,c,sx,sy,sz,px_,py_,pz_)=>{const m=mesh(BG,c,sx,sy,sz,px_,py_,pz_,p);m.s=1;return m};
  hinge.position.x=-w/2;root.add(hinge);box(hinge,0x9c6b4a,w,h,.06,w/2,h/2,0);
+ box(hinge,0xc49466,w-.24,h*.36,.064,w/2,h*.6,0);box(hinge,0x4a3022,w,.28,.068,w/2,.14,0);
+ box(hinge,0x4a3022,.38,.78,.07,w-.55,1.72,0);const gl=box(hinge,0x9fd0ea,.28,.68,.076,w-.55,1.72,0);gl.material=new T.MeshPhongMaterial({color:0x9fd0ea,shininess:100,transparent:true,opacity:.75});
  for(const k of[-1,1])box(hinge,0x3a3348,.18,.06,.07,w-.18,1,k*.065);
  for(const k of[-1,1])box(root,0x6b4630,.08,h+.08,.36,k*(w/2+.04),(h+.08)/2,0);box(root,0x6b4630,w+.16,.08,.36,0,h+.04,0);
  old.visible=false;G[s.lv].add(root);
@@ -5552,14 +5549,24 @@ const list=[window.classDoor,...(window.allSlideDoors||[])].filter((v,i,a)=>v&&a
  const panel={x1:Math.min(hx,ex)-.03,x2:Math.max(hx,ex)+.03,z1:Math.min(hz,ez)-.03,z2:Math.max(hz,ez)+.03,y0:y,y1:y+h,lv:s.lv,open:true};
  solids.push(closed,panel);return{s,hinge,a,closed,panel,t:0};
 });
+{const sets=new Map();G.forEach(g=>{for(const m of g.children){const a=m.material;
+ if(!m.isMesh||m.isInstancedMesh||m.geometry!==BG||m.s||m.userData.dyn||m.userData.cullCell||m.children.length||!m.visible||!a.color||a.map||a.transparent)continue;
+ const k=g.name+a.uuid+Math.floor(m.position.x/12);(sets.get(k)||sets.set(k,[]).get(k)).push(m)}});
+for(const list_ of sets.values()){if(list_.length<2)continue;const f=list_[0],g=f.parent,im=new T.InstancedMesh(BG,f.material,list_.length);
+ list_.forEach((m,i)=>{m.updateMatrix();im.setMatrixAt(i,m.matrix);g.remove(m)});im.receiveShadow=true;im.frustumCulled=false;g.add(im)}}
+const sharp=()=>{const n=ren.capabilities.getMaxAnisotropy();scene.traverse(o=>{for(const m of[].concat(o.material||[])){const t=m.map;
+ if(t&&t.image&&t.image.complete!==false&&t.anisotropy!==n){t.anisotropy=n;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true}}})};
+sharp();for(const ms of[3000,10000,25000])setTimeout(sharp,ms);
 camBoxes=null;
 const fade=fadeNear;fadeNear=dt=>{fade(dt);for(const q of list){const to=q.s.open?1:0;if(q.t===to)continue;
  q.t=Math.max(0,Math.min(1,q.t+(to?dt:-dt)/.45));q.hinge.rotation.y=q.a*q.t*q.t*(3-2*q.t);
  if(q.t===to){q.closed.open=!!to;q.panel.open=!to;markShadowDirty()}}};
-const wood=new T.MeshPhongMaterial({color:0xdfb67c,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+const wood=floorMat;
 const floor=(x,y,z,w,dp,g)=>{const m=new T.Mesh(new T.PlaneGeometry(w,dp),wood);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);g.add(m)};
 floor(0,.0015,-25,48,26,G[0]);
-for(const st of STAIRS){const b=st.l*FH;floor(st.cx,b+.004,STAIR.startZ+.75,2.4,1.5,G[st.l]);floor(st.cx,b+FH+.004,STAIR.startZ-STAIR.run+STAIR.landing/2,2.4,STAIR.landing,G[st.l+1])}
+const slab=(y,c,x1,x2,z1,z2,g,lv)=>{const m=mesh(BG,c,x2-x1,.12,z2-z1,(x1+x2)/2,y-.066,(z1+z2)/2,g);m.s=1;solids.push({x1,x2,z1,z2,y0:y-.126,y1:y-.006,lv})};
+for(const[l,cx,c]of[[1,STAIRS[0].cx,0xdfb67c],[2,STAIRS[1].cx,0xe1cda9]]){const a=cx-1.2,b=cx+1.2,y=l*FH;for(const q of[[-19.8,a,-37.8,-12.2],[b,19.8,-37.8,-12.2],[a,b,-28.3,-12.2],[a,b,-37.8,-35.2]])slab(y,c,...q,G[l],l)}
+for(const x of[-5.5,5.5])if(x>0)floor(x,FH+.003,-27.55,2.4,1.5,G[1]);for(const st of STAIRS){const b=st.l*FH;floor(st.cx,b+.004,STAIR.startZ+.75,2.4,1.5,G[st.l]);floor(st.cx,b+FH+.004,STAIR.startZ-STAIR.run+STAIR.landing/2,2.4,STAIR.landing,G[st.l+1])}
 const el=$('arrow'),v=new T.Vector3();
 arrow=()=>{let g=goal();if(!g||busy||cine){el.hidden=true;return}
  const up=g.y-py>2,down=py-g.y>2;let tx=g.x,ty=g.y,tz=g.z;
