@@ -155,7 +155,16 @@ function slide(x,z,name,o={}){const lv=o.lv??LV,y=lv*FH,w=1,h=2.1,gap=o.w??2.4,a
  acts.push({x,z,y,label:()=>state.open?'Close door':'Open '+name,go(){state.open=!state.open;beep(180,.15,.1)}})}
 function tickDoors(dt){for(const q of DOORS){const to=q.state.open?1:0;if(q.t===to)continue;q.t=Math.max(0,Math.min(1,q.t+(to?dt:-dt)/.5));q.hinge.rotation.y=q.a*q.t*q.t*(3-2*q.t);if(q.t===to){q.closed.open=!!to;q.panel.open=!to;markShadowDirty()}}}
 // corridor wall with sliding door and windows, from a to b
-function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,0x6f9993);d(m,z,w,.1,2.2,GL,1);d(m,z,w,.3,2.05,W,3.2);for(let x=l;x<=r;x+=2.2)d(x,z,.12,.34,2.2,DK,1,false)}d(dx,z,2.4,.3,2.85,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
+// solid corridor wall: skirting, high frosted transoms, notice boards, clock, posters, plants
+function corridorDecor(l,r,z){const w=r-l,m=(l+r)/2,k=z>-25?-1:1,f=z+k*.17;
+d(m,z,w,.34,.14,0x4a3040,0,false);
+for(let x=l+.9;x<=r-.7;x+=1.8){d(x,z,1.36,.32,.62,DK,3.42,false);d(x,z,1.22,.34,.48,0xbfdcee,3.49,false)}
+if(w<3)return;
+d(m,f,1.9,.04,1.2,WD,1.25,false);[0xfff8e8,0xffd54f,0x81d4fa,0xff8a80].forEach((c,i)=>d(m-.66+i*.44,f+k*.025,.34,.02,.46+(i%2)*.18,c,1.55,false));
+d(m,f,.52,.05,.52,DK,2.72,false);d(m,f+k*.03,.42,.02,.42,WH,2.77,false);d(m,f+k*.05,.03,.02,.17,DK,2.97,false);d(m+.06,f+k*.05,.14,.02,.03,DK,2.97,false);
+if(w>5)for(const[u,c]of[[-1,0xc9535f],[1,0x4f8a6a]]){const x=m+u*w*.3;d(x,f,.62,.03,.86,c,1.4,false);d(x,f+k*.02,.48,.02,.12,WH,2.04,false);d(x,f+k*.02,.48,.02,.4,0xf6e7c1,1.52,false)}
+const px0=l+.55,pz0=z+k*.42;d(px0,pz0,.4,.4,.45,0xb0603f,0,true);d(px0,pz0,.56,.5,.5,0x3f8f55,.45,false);d(px0,pz0,.34,.34,.3,0x57a866,.95,false)}
+function front(a,b,z,dx,name){for(const[l,r]of[[a,dx-1.2],[dx+1.2,b]]){const w=r-l,m=(l+r)/2;if(w<.1)continue;d(m,z,w,.3,1,0x6f9993);d(m,z,w,.3,2.2,W,1);d(m,z,w,.3,2.05,W,3.2);corridorDecor(l,r,z)}d(dx,z,2.4,.3,2.85,W,2.4);d(dx-1.7,z,1,.32,2.2,W,1,false);slide(dx,z,name)}
 function lights(){}
 const PL={},put=(n,x,z,s,r,y=0)=>(PL[LV+'|'+n]||(PL[LV+'|'+n]=[])).push([x,LV*FH+y,z,s*({'school-desk':.936,'school-chair':.833,'teacher-desk':.71,'old-school-desk':.88,'school-lockers':.56}[n]||1),r]),hid=(x,z,wx,wz,h,y=0)=>solids.push({x1:x-wx/2,x2:x+wx/2,z1:z-wz/2,z2:z+wz/2,y0:LV*FH+y,y1:LV*FH+y+h,lv:LV});
 const TEACH=[],ITEMS=['Books','Apple','Pencil_Pot','Notebook','Pencil','Ruler','Set_Square','Eraser','Sharpener','Scissors','Calculator'],stuff=(x,z,y)=>{for(let n=1+(rnd()*3|0);n--;)put(ITEMS[rnd()*ITEMS.length|0],x+(rnd()-.5)*.4,z+(rnd()-.5)*.7,1.25,rnd()*6.28,y)};let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,chair=(x,z,r)=>{hid(x,z,.5,.5,.6);put('school-chair',x,z,1.2,r+(rnd()-.5)*.25);if(rnd()<.2)put('school-bag',x+.55,z,1.1,rnd()*6.28)};
@@ -1196,13 +1205,12 @@ function buildCamBoxes(){
  // Camera collision is structural only: full-height wall/door solids and explicit
  // ceiling blockers. Stair rails/parapets, stair-under volumes, floors and props
  // must never push the camera.
- const out=solids.filter(q=>!q.open&&!q.rail&&!q.floor&&!q.step&&!q.nocam&&
-   q.y1-q.y0>=2.2&&Math.max(q.x2-q.x1,q.z2-q.z1)>2&&Math.min(q.x2-q.x1,q.z2-q.z1)<=1.1).concat(cameraBlockers.filter(q=>!q.floor)),
+ const thin=(w,h,d)=>h>=.9&&Math.max(w,d)>=.9&&Math.min(w,d)<=.45,out=solids.filter(q=>{const w=q.x2-q.x1,h=q.y1-q.y0,d=q.z2-q.z1;return!q.rail&&!q.floor&&!q.step&&!q.nocam&&(thin(w,h,d)||h>=2.2&&Math.max(w,d)>2&&Math.min(w,d)<=1.1)}).concat(cameraBlockers.filter(q=>!q.floor)),
    m4=new T.Matrix4(),b=new T.Box3();scene.updateMatrixWorld(true);
  scene.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.s||m.geometry.type!=='BoxGeometry')return;const n=m.isInstancedMesh?m.count:1;
   for(let i=0;i<n;i++){if(m.isInstancedMesh){m.getMatrixAt(i,m4);m4.premultiply(m.matrixWorld)}else m4.copy(m.matrixWorld);
    b.setFromBufferAttribute(m.geometry.attributes.position).applyMatrix4(m4);const w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;
-   if(h>2.2&&Math.max(w,d)>2&&Math.min(w,d)<1.1){const q={x1:b.min.x,x2:b.max.x,y0:b.min.y,y1:b.max.y,z1:b.min.z,z2:b.max.z};if(!out.some(o=>o.x1===q.x1&&o.x2===q.x2&&o.y0===q.y0&&o.y1===q.y1&&o.z1===q.z1&&o.z2===q.z2))out.push(q)}}});
+   if(thin(w,h,d)||h>2.2&&Math.max(w,d)>2&&Math.min(w,d)<1.1){const q={x1:b.min.x,x2:b.max.x,y0:b.min.y,y1:b.max.y,z1:b.min.z,z2:b.max.z};if(!out.some(o=>o.x1===q.x1&&o.x2===q.x2&&o.y0===q.y0&&o.y1===q.y1&&o.z1===q.z1&&o.z2===q.z2))out.push(q)}}});
  return out}
 // materials are shared, so a faded NPC gets its own see-through copies
 let lobbyHidden=null;
@@ -1243,26 +1251,6 @@ function zonify(){
  }
  if(changed){casters=null;shadowDirty=true}
 }
-// ===== fake interiors behind corridor windows: one texture, one draw call per floor =====
-const fakeWin=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=(f,x,y,w,h)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
-g.filter='blur(1.2px)';R('#e9e0cc',0,0,256,160);R('#b98d62',0,160,256,96);
-for(const x of[14,188]){R('#dff2ff',x,30,54,88);R('#8a7a66',x+25,30,4,88);R('#8a7a66',x,72,54,4)}
-R('#8a5a36',78,44,100,64);R('#2e5c46',82,48,92,56);R('#cfe0d4',96,62,50,3);R('#cfe0d4',104,76,62,3);
-for(let r=0;r<3;r++){const s=.7+r*.3,y=138+r*38;for(let i=-1;i<=1;i++){const x=128+i*68*s;R('#6b4a34',x-13*s,y-20*s,26*s,20*s);R('#c99a66',x-24*s,y-6*s,48*s,9*s);R('#555b66',x-21*s,y+3*s,4*s,24*s);R('#555b66',x+17*s,y+3*s,4*s,24*s)}}
-g.filter='none';R('rgba(120,175,205,.22)',0,0,256,256);g.fillStyle='rgba(255,255,255,.16)';for(const[x,w]of[[40,34],[96,12]]){g.beginPath();g.moveTo(x,256);g.lineTo(x+90,0);g.lineTo(x+90+w,0);g.lineTo(x+w,256);g.fill()}
-const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
-const mat=new T.MeshBasicMaterial({map:t}),geo=new T.PlaneGeometry(1,2.2),o=new T.Object3D(),col=new T.Color();
-// corridor windows: floor, from, to, wall z, room index in ZROOMS, tint
-const TINT=[0xffffff,0xe4f4ff,0xfff0dc,0xffffff,0xf4e0c4,0xffffff,0xd4f0dc,0xf0dcf4];
-const list=[[0,-23.9,-19.8,-22,0],[0,-18.5,-11.2,-22,0],[0,-8.8,-7,-22,0],[0,-19.8,-17.9,-28,1],[0,-15.5,-13.5,-28,1],[0,-13.5,-11.4,-28,2],[0,-9,-7,-28,2],
-[1,-23.9,-11.2,-22,3],[1,-8.8,-7,-22,3],[1,-7,-1.2,-22,4],[1,1.2,7,-22,4],[1,7,8.8,-22,5],[1,11.2,23.9,-22,5],[1,-19.8,-11.2,-28,6],[1,-8.8,-7,-28,6],[1,7,8.8,-28,7],[1,11.2,19.8,-28,7]];
-return[0,1].map(l=>{const panes=[];for(const[fl,a,b,z,r]of list){if(fl!==l)continue;const n=Math.max(1,Math.round((b-a)/2.2)),w=(b-a)/n;
-for(let i=0;i<n;i++){const front=z>-25;o.position.set(a+w*(i+.5),l*FH+2.1,z+(front?.07:-.07));o.rotation.set(0,front?PI:0,0);o.scale.set(w,1,1);o.updateMatrix();panes.push({r,m:o.matrix.clone()})}}
-const im=new T.InstancedMesh(geo,mat,panes.length);panes.forEach((q,i)=>{im.setMatrixAt(i,q.m);im.setColorAt(i,col.setHex(TINT[q.r]))});
-im.frustumCulled=false;Object.assign(im.userData,{zk:'s',noCast:1});G[l].add(im);return{im,panes,state:''}})})();
-const NOPANE=new T.Matrix4().makeScale(0,0,0);
-// a room that is open (or has the player in it) shows its real interior, so its panes are removed
-function updateFakeWin(){for(const f of fakeWin){const state=f.panes.map(q=>ZROOMS[q.r].open?1:0).join('');if(state===f.state)continue;f.state=state;f.panes.forEach((q,i)=>f.im.setMatrixAt(i,ZROOMS[q.r].open?NOPANE:q.m));f.im.instanceMatrix.needsUpdate=true}}
 let zoneTick=0;
 function cullFloors(){
  const ins=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairNow=ins?currentStair():null;
@@ -1272,7 +1260,6 @@ function cullFloors(){
  if(zoneTick--<=0){zoneTick=40;zonify()}
  for(const r of ZROOMS){if(!r.doors)r.doors=DOORS.filter(q=>{const p=q.hinge.parent.position;return Math.round(p.y/FH)===r.l&&p.x>r.x1&&p.x<r.x2&&(Math.abs(p.z-r.z1)<.5||Math.abs(p.z-r.z2)<.5)});
   r.open=r.doors.some(q=>q.state.open||q.t>0)||(activeFloor===r.l&&px>r.x1&&px<r.x2&&pz>r.z1&&pz<r.z2)}
- updateFakeWin();
  const mine=zoneOf(activeFloor,px),nearWell=pz<-24&&Math.abs(Math.abs(px)-5.5)<3;
  // floors whose walls, floor slabs and stairs are drawn
  const shown=l=>l===activeFloor||(flight&&(l===stairNow.l||l===stairNow.l+1))||(nearWell&&l===activeFloor-1);
@@ -1384,8 +1371,9 @@ stk+=((stairState?1:0)-stk)*cameraBlend;
 const camTargetD=4.5-1.7*stk,flat=camTargetD*Math.cos(pitch);let cx=fx+s*flat,cy=fy+1.43+.72*stk+camTargetD*Math.sin(pitch),cz=fz+c*flat;
 const capTarget=inside?Math.min(fy+3.95,2*FH+3.0):30;capY+=(capTarget-capY)*cameraBlend;cy=Math.min(cy,capY);
 const hall=Math.abs(px)<HALL.x&&pz<HALL.z2&&pz>HALL.z1&&py<3;if(hall&&cz<HALL.z2)cx=Math.max(-2.7,Math.min(2.7,cx));
-const hx=fx,hy=fy+1.4,hz=fz,len=Math.hypot(cx-hx,cy-hy,cz-hz),t1=ray(hx,hy,hz,cx,cy,cz,hall?.2:0,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.5,len*t1-.5):len;
-camD+= (got-camD)*cameraBlend;const q=Math.min(1,camD/Math.max(.001,len)),ox2=cx-hx,oy2=cy-hy,oz2=cz-hz;
+const hx=fx,hy=fy+1.4,hz=fz,len=Math.hypot(cx-hx,cy-hy,cz-hz),t1=ray(hx,hy,hz,cx,cy,cz,.2,camBoxes||(camBoxes=buildCamBoxes())),got=t1<1?Math.max(.15,len*t1-.15):len;
+// in fast when a wall is in the way, out slowly
+camD+=(got-camD)*(got<camD?Math.min(1,dt*18):cameraBlend);camD=Math.min(camD,got+.15);const q=Math.min(1,camD/Math.max(.001,len)),ox2=cx-hx,oy2=cy-hy,oz2=cz-hz;
 cam.position.set(hx+ox2*q,hy+oy2*q,hz+oz2*q);hero.visible=camD>.7;cam.lookAt(fx,fy+1.4,fz)}
 cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=Math.round(px/u)*u,sz=Math.round(pz/u)*u;sun.position.set(sx-10,py+22,sz+12);sun.target.position.set(sx,py,sz)}
 shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}paintSky();{const inB=Math.abs(px)<24&&pz<-10.75&&pz>-38,roof=py>2*FH-.6&&!(px>1&&px<6.5&&pz<-28),out=!inB||roof;if(out!==sun.castShadow){sun.castShadow=out;shadowDirty=out}}if(sun.castShadow&&shadowDirty){nearShadows();ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
