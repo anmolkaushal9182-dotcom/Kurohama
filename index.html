@@ -121,6 +121,9 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 #settingsPanel strong{font-size:15px;padding:2px 4px 5px}
 #settingsPanel button{min-height:40px;text-align:center}
 #settingsPanel #rst{background:#8d3445}
+#settingsPanel,#settingsPanel button{pointer-events:auto;touch-action:manipulation}
+#settingsControls,#restartPrompt{display:grid;gap:8px}
+#settingsPanel strong{display:block}
 #openingSkip{display:none;position:absolute;right:14px;top:14px;z-index:40;border:1px solid #ffffffaa;background:#171229d9;padding:9px 16px;border-radius:20px;font-size:13px;letter-spacing:.3px}
 #openingCaptions{position:absolute;left:8%;right:8%;bottom:15%;z-index:20;display:none;justify-content:center;text-align:center;pointer-events:none}
 #openingCaptions span{max-width:760px;padding:10px 18px;border-radius:10px;background:#090711c9;color:#fff;font-size:clamp(16px,2.4vw,22px);font-weight:650;line-height:1.35;text-shadow:0 2px 4px #000}
@@ -166,7 +169,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 })();
 </script>
 <div id="w"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div id="obj" class="p"><span class="objective-mark">!</span><span id="objectiveText">Explore Kurohama High</span><small id="objectiveSub">Kurohama High School — Entrance</small></div><div id="top"><div id="mini"><span class="compass">N</span><span class="mini-school"></span><b>1-B</b><i class="classroom-pin"></i></div><button id="mapBtn" aria-label="Map">⌖</button><button id="snd" aria-label="Sound">🔊</button><button id="fsBtn" aria-label="Fullscreen">⛶</button><button id="settingsBtn" aria-label="Settings" title="Settings">⚙</button></div>
-<div id="hp"><b>HARU</b><i><u></u></i><s>100</s></div><div id="zone" aria-label="Movement joystick zone"></div><div id="stick"><div id="nub"></div></div><div id="lookZone" aria-label="Camera look zone"></div><div id="rightControls"><button id="act" hidden></button><button id="runBtn" aria-label="Run">RUN</button><button id="jumpBtn" aria-label="Jump">JUMP</button></div><div id="arrow" hidden>▲</div><div id="settingsPanel" hidden><strong>Settings</strong><button id="closeSettings" type="button">Close</button><button id="rst" type="button">Restart Chapter 1</button></div><div id="dlg" class="p" hidden></div></div>
+<div id="hp"><b>HARU</b><i><u></u></i><s>100</s></div><div id="zone" aria-label="Movement joystick zone"></div><div id="stick"><div id="nub"></div></div><div id="lookZone" aria-label="Camera look zone"></div><div id="rightControls"><button id="act" hidden></button><button id="runBtn" aria-label="Run">RUN</button><button id="jumpBtn" aria-label="Jump">JUMP</button></div><div id="arrow" hidden>▲</div><div id="settingsPanel" hidden><strong>Settings</strong><div id="settingsControls"><button id="settingsSound" type="button">Sound: On</button><button id="rst" type="button">Restart</button><button id="closeSettings" type="button">Close</button></div><div id="restartPrompt" hidden><strong>Restart Chapter 1?</strong><button id="confirmRestart" type="button">Yes</button><button id="cancelRestart" type="button">No</button></div></div><div id="dlg" class="p" hidden></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script type="text/x-game">
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
@@ -1494,7 +1497,6 @@ const icon=()=>$('snd').textContent=mute?'🔇':'🔊';icon();$('snd').onclick=(
 $('fsBtn').onclick=()=>{const D=document,E=D.documentElement,on=D.fullscreenElement||D.webkitFullscreenElement,f=on?D.exitFullscreen||D.webkitExitFullscreen:E.requestFullscreen||E.webkitRequestFullscreen,no=()=>{if(!busy)say('','Fullscreen is not allowed in this browser. On iPhone, try Share → Add to Home Screen.')};if(!f)return no();const p=f.call(on?D:E);if(p&&p.catch)p.catch(no)};
 addEventListener('fullscreenchange',size);addEventListener('webkitfullscreenchange',size);
 addEventListener('pagehide',()=>{if(!cine)save()});
-$('rst').onclick=()=>{if(busy)return;say('','Restart Chapter 1 and erase saved progress?',[['Restart',()=>{S={stage:0,seen:[],met:[],hearts:{},pos:[0,0,11.8],v:4};px=0;py=0;pz=11.8;sky.set(0x9fd4ff);scene.fog.color.set(0x9fd4ff);sun.color.set(0xffd6a4);hemi.intensity=.55}],['Cancel',()=>{}]])};
 onkeydown=e=>{keys[e.key.toLowerCase()]=true;if(e.key=='e')act()};onkeyup=e=>keys[e.key.toLowerCase()]=false;oncontextmenu=e=>e.preventDefault();
 if(!S.stage)say('','Kurohama: The Hollow Curse. Chapter 1. Your first day, Haru. Two-thumb controls: left thumb moves with the joystick; right thumb swipes to turn the camera and taps the action, jump and sprint buttons.');
 // --- straight stair flights use continuous sloped parapets and upper-floor guards ---
@@ -5405,7 +5407,7 @@ camBoxes=null;
 </script>
 <script type="text/x-game">
 (function(){
-  const VERSION=4;
+  const VERSION=5;
   const textEl=$('objectiveText'),subEl=$('objectiveSub'),markEl=$('obj').querySelector('.objective-mark');
   const teacher=people.find(p=>p.name==='Mr. Sato');
   const teacherAct=acts.find(a=>a.label&&a.label()==='Talk to Mr. Sato');
@@ -5438,7 +5440,7 @@ camBoxes=null;
     ['Go to Class 1-B','Kurohama High • Courtyard'],
     ['Talk to Aiko','Classroom 1-B'],
     ['Choose your seat','Classroom 1-B'],
-    ['Go to the cafeteria','Kurohama High • Cafeteria'],
+    ['Go to the cafeteria to meet Ren','Kurohama High • Cafeteria'],
     ['Talk to Ren','Cafeteria • Lunch'],
     ['Choose something to eat','Cafeteria • Lunch'],
     ['Talk to Mika','Rooftop • After lunch'],
@@ -5457,7 +5459,7 @@ camBoxes=null;
   window.__aikoSeated=true;
   aikoRoot.position.set(aikoDesk.x,0,aikoDesk.z);aikoRoot.rotation.y=Math.PI;
   aikoWalk.path=null;aikoWalk.wait=9999;
-  aikoAct.x=aikoDesk.x;aikoAct.z=aikoDesk.z;aikoAct.y=0;aikoAct.r=3.2;
+  aikoAct.x=aikoDesk.x;aikoAct.z=aikoDesk.z;aikoAct.y=0;aikoAct.r=3.5;
 
   // Mr. Sato waits at the classroom desk but is hidden until Haru chooses a seat.
   teacher.g.position.set(teacherDesk.x,0,teacherDesk.z);teacher.x=teacherDesk.x;teacher.z=teacherDesk.z;teacher.g.userData.chapterVisible=!!(S.c1TeacherSpoke||S.c1Step>=4);window.__chapterTeacherGroup=teacher.g;
@@ -5593,7 +5595,7 @@ camBoxes=null;
     ]);
   });
 
-  const lunch=()=>{window.__haruSit=false;pz+=.45;fz=pz;busy=false;[0,250,500].forEach(d=>setTimeout(()=>beep(880,.2,.08,'sine'),d));setStep(4);say('','Lunch break! Your classmates head to the cafeteria and the rooftop.',[['Let’s go',()=>{}]]);};
+  const lunch=()=>{window.__haruSit=false;pz+=.45;fz=pz;move.x=move.y=0;busy=false;talk='';bell();setStep(4);updateObjective();};
   const mat=c=>new T.MeshToonMaterial({color:c});
   function student(hair,top){
     const g=new T.Group(),part=(geo,c,x,y,z)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m};
@@ -5631,8 +5633,8 @@ camBoxes=null;
     for(const p of [teacher,people.find(q=>q.name==='Ren'),people.find(q=>q.name==='Mika'),{g:aikoRoot}]){
       if(!p||!p.marker)continue;
       const active=!S.c1Complete&&((p===teacher&&step===11)||(p.g===aikoRoot&&step===2)||(p.name==='Ren'&&step===5)||(p.name==='Mika'&&step===7));
-      const pos=p.g.position,d=Math.hypot(px-pos.x,pz-pos.z);p.marker.visible=active&&d>1.8;
-      p.marker.material.opacity=Math.max(0,Math.min(1,(d-1.8)/1.2));
+      const pos=p.g.position,d=Math.hypot(px-pos.x,pz-pos.z);p.marker.visible=active&&(p.g===aikoRoot||d>1.8);
+      p.marker.material.opacity=p.g===aikoRoot?1:Math.max(0,Math.min(1,(d-1.8)/1.2));
     }
   }
   goal=function(){
@@ -5652,7 +5654,6 @@ camBoxes=null;
     classTick();
     if(!busy&&!window.__openingActive&&!S.c1Complete&&py<2){
       if(S.c1Step===1&&Math.hypot(px-classroomEntry.x,pz-classroomEntry.z)<3.6)setStep(2);
-      else if(S.c1Step===2&&Math.hypot(px-aikoDesk.x,pz-aikoDesk.z)<2.6){aikoAct.go();return;}
     }
     if(!busy&&!S.c1Complete&&!window.__openingActive){
       if(S.c1Step===4&&py<2&&Math.hypot(px-cafeteriaEntry.x,pz-cafeteriaEntry.z)<4.2)setStep(5);
@@ -5672,26 +5673,33 @@ camBoxes=null;
   },1000);
   const baseSave=save;save=function(){baseSave();lastProgress=performance.now();hint.style.display='none';};
 
-  // Settings is the only place where Restart Chapter 1 is exposed.
-  $('settingsBtn').onclick=()=>{$('settingsPanel').hidden=!$('settingsPanel').hidden;};
-  $('closeSettings').onclick=()=>{$('settingsPanel').hidden=true;};
-  $('rst').onclick=()=>{
-    if(busy)return;$('settingsPanel').hidden=true;
-    say('','Restart Chapter 1 and erase saved progress?',[['Restart',()=>{
-      S={stage:0,seen:[],met:[],hearts:{},pos:[0,0,11.8],v:5,storyVersion:VERSION,c1Step:0,c1Complete:0,c1TitleSeen:1,c1CutsceneDone:0,chapter1Unlocked:1,shards:[],seatChoice:'',c1AikoDone:0,c1TeacherSpoke:0};
-      px=fx=0;py=fy=0;pz=fz=11.8;vx=vz=vy=0;teacher.g.visible=false;window.__aikoSeated=true;$('settingsPanel').hidden=true;updateObjective();save();startOpening();
-    }],['Cancel',()=>{}]]);
+  // One settings implementation. Use click handlers so taps work consistently on mobile.
+  const panel=$('settingsPanel'),settingsControls=$('settingsControls'),restartPrompt=$('restartPrompt');
+  panel.style.zIndex='50';panel.style.pointerEvents='auto';
+  $('settingsBtn').onclick=e=>{
+    e.preventDefault();e.stopPropagation();
+    if(!panel.hidden){panel.hidden=true;return;}
+    settingsControls.hidden=false;restartPrompt.hidden=true;
+    $('settingsSound').textContent='Sound: '+(mute?'Off':'On');
+    panel.hidden=false;
   };
-
-  const panel=$('settingsPanel'),tap=(el,fn)=>{el.onclick=null;el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();fn()}};
-  panel.style.zIndex=50;$('settingsBtn').style.pointerEvents=panel.style.pointerEvents='auto';
-  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;tap(b,fn);return b};
-  function showPanel(ask){
-    panel.hidden=false;panel.textContent='';
-    if(ask){panel.append('Restart from the beginning?',btn('Yes',()=>{save=()=>{};try{localStorage.removeItem(KEY)}catch(e){}location.reload()}),btn('No',()=>panel.hidden=true));return}
-    panel.append('Settings',btn('Sound on / off',()=>$('snd').onclick()),btn('Restart',()=>showPanel(true)),btn('Close',()=>panel.hidden=true));
-  }
-  tap($('settingsBtn'),()=>showPanel(false));
+  $('settingsSound').onclick=e=>{
+    e.preventDefault();e.stopPropagation();$('snd').click();
+    $('settingsSound').textContent='Sound: '+(mute?'Off':'On');
+  };
+  $('closeSettings').onclick=e=>{e.preventDefault();e.stopPropagation();panel.hidden=true;};
+  $('rst').onclick=e=>{
+    e.preventDefault();e.stopPropagation();settingsControls.hidden=true;restartPrompt.hidden=false;
+  };
+  $('cancelRestart').onclick=e=>{
+    e.preventDefault();e.stopPropagation();restartPrompt.hidden=true;settingsControls.hidden=false;
+  };
+  $('confirmRestart').onclick=e=>{
+    e.preventDefault();e.stopPropagation();
+    save=()=>{};
+    try{localStorage.removeItem(KEY)}catch(_e){}
+    panel.hidden=true;location.reload();
+  };
 
   updateObjective();classTick();syncMarkers();
   // Close the legacy welcome dialogue; the cinematic is now the first content the player sees.
@@ -5782,6 +5790,7 @@ window.satoEnter=done=>{
   if(door){door.state.open=true;beep(180,.15,.1)}else log('Class 1-B door not found');
   busy=true;move.x=move.y=0;yaw=Math.atan2(px+19.15,pz+20.8); // face the door
   M.g.position.set(PATH[0][0],FLOOR,PATH[0][1]);M.g.rotation.y=0;
+  M.g.userData.chapterVisible=true;M.g.visible=true;
   enter={i:1,wait:.7,t:0,settle:0,done};
 };
 let tz=-17,tdir=1,rest=2,gi=0;
@@ -5813,7 +5822,8 @@ function updateSato(dt){
   }else if(S.c1Step>=4||(arrived&&S.c1Step===3)){
     pos.set(PATH[3][0],FLOOR,PATH[3][1]);turn(g,PI/2,dt);M.play('Idle');
   }else{arrived=false;pos.set(PATH[0][0],-50,PATH[0][1])} // not arrived yet: parked out of sight, no collision
-  g.userData.chapterVisible=pos.y>-1; // the chapter script hides him unless this is true
+  g.userData.chapterVisible=pos.y>-1; // hidden before homeroom; visible during and after the door entrance
+  g.visible=!!g.userData.chapterVisible&&Math.abs(pos.y-py)<3;
   M.p.x=pos.x;M.p.z=pos.z;
   if(M.mixer&&pos.y>-1)M.mixer.update(dt);
 }
