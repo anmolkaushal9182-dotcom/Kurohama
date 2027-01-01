@@ -107,7 +107,15 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 #w.opening-controls-hidden #runBtn,
 #w.opening-controls-hidden #jumpBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity 1.6s ease,visibility 1.6s ease}
 #stick,#act{transition:opacity 1.6s ease,visibility 1.6s ease}
-#runBtn,#jumpBtn{display:none!important}
+#jumpBtn{display:none!important}
+#rightControls #runBtn{position:absolute;right:7px;bottom:92px;width:72px;height:72px;pointer-events:auto;touch-action:none}
+#rightControls #runBtn.active{background:#e58b3c;box-shadow:0 0 18px #ffb35c}
+#w.dialogue-active #runBtn{display:none}
+#w #settingsBtn{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;z-index:1000!important}
+#w.opening-cinematic #openingSkip{right:76px}
+#debugToggle,#debugPanel{display:none!important}
+#fpsNum{position:absolute;left:8px;bottom:6px;z-index:20;font:700 12px monospace;pointer-events:none}
+#rst{background:#c62f3b!important;color:#fff}
 #rightControls{pointer-events:none!important;right:12px;bottom:18px;width:32%;height:120px}
 #act{right:4px;bottom:4px;width:78px;height:78px;min-width:78px;min-height:78px;border-radius:50%;font-size:14px;opacity:.96}
 #lookZone{right:0;top:12%;width:58%;height:78%;z-index:2}
@@ -170,7 +178,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 })();
 </script>
 <div id="w"><div class="bar" style="top:0"></div><div class="bar" style="bottom:0"></div><div id="obj" class="p"><span class="objective-mark">!</span><span id="objectiveText">Explore Kurohama High</span><small id="objectiveSub">Kurohama High School — Entrance</small></div><div id="top"><div id="mini"><span class="compass">N</span><span class="mini-school"></span><b>1-B</b><i class="classroom-pin"></i></div><button id="mapBtn" aria-label="Map">⌖</button><button id="snd" aria-label="Sound">🔊</button><button id="fsBtn" aria-label="Fullscreen">⛶</button></div><button id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
-<div id="hp"><b>HARU</b><i><u></u></i><s>100</s></div><div id="zone" aria-label="Movement joystick zone"></div><div id="stick"><div id="nub"></div></div><div id="lookZone" aria-label="Camera look zone"></div><div id="rightControls"><button id="act" hidden></button><button id="runBtn" aria-label="Run">RUN</button><button id="jumpBtn" aria-label="Jump">JUMP</button></div><div id="arrow" hidden>▲</div><div id="settingsPanel" hidden><strong>Settings</strong><div id="settingsControls"><button id="settingsSound" type="button">Sound: On</button><button id="rst" type="button">Restart</button><button id="closeSettings" type="button">Close</button></div><div id="restartPrompt" hidden><strong>Restart Chapter 1?</strong><button id="confirmRestart" type="button">Yes</button><button id="cancelRestart" type="button">No</button></div></div><div id="dlg" class="p" hidden></div></div>
+<div id="hp"><b>HARU</b><i><u></u></i><s>100</s></div><div id="zone" aria-label="Movement joystick zone"></div><div id="stick"><div id="nub"></div></div><div id="lookZone" aria-label="Camera look zone"></div><div id="rightControls"><button id="act" hidden></button><button id="runBtn" aria-label="Run">RUN</button><button id="jumpBtn" aria-label="Jump">JUMP</button></div><div id="arrow" hidden>▲</div><div id="settingsPanel" hidden><strong>Settings</strong><div id="settingsControls"><button id="settingsSound" type="button"></button><button id="settingsFps" type="button"></button><button id="settingsGfx" type="button"></button><button id="rst" type="button">Reset game and start Chapter 1</button></div><div id="restartPrompt" hidden><strong>Reset everything and start Chapter 1?</strong><button id="confirmRestart" type="button">Confirm</button><button id="cancelRestart" type="button">Cancel</button></div></div><div id="dlg" class="p" hidden></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script type="text/x-game">
 const T=THREE,$=i=>document.getElementById(i),w=$('w'),PI=Math.PI;
 const FH=5.25,HARU_HEIGHT=1.75,BODY=HARU_HEIGHT/2.4; // keep the high floor-to-floor height; Haru is 1.75m
@@ -1395,7 +1403,7 @@ function cullFloors(){
  }
 }
 function fadeNear(dt){
-for(let i=0;i<=people.length;i++){const g=i<people.length?people[i].g:aikoRoot;const q=g.position,c=cam.position,dy=c.y-Math.max(q.y,Math.min(q.y+1.8,c.y)),d=Math.hypot(c.x-q.x,dy,c.z-q.z),want=window.__inClass?(d<.45?.1:1):Math.max(.1,Math.min(1,(d-.8)/.8));
+for(let i=0;i<=people.length;i++){const g=i<people.length?people[i].g:aikoRoot;const q=g.position,c=cam.position,dy=c.y-Math.max(q.y,Math.min(q.y+1.8,c.y)),d=Math.hypot(c.x-q.x,dy,c.z-q.z),want=g===aikoRoot&&window.__aikoSeated?1:window.__inClass?(d<.45?.1:1):Math.max(.1,Math.min(1,(d-.8)/.8));
 const u=g.userData;if(u.a===undefined)u.a=1;if(u.a===1&&want===1)continue;u.a+=(want-u.a)*Math.min(1,dt*12);if(Math.abs(want-u.a)<.02)u.a=want;
 g.traverse(m=>{if(!m.isMesh)return;const k=m.userData;if(!k.solid){if(m.material.transparent)return;k.solid=m.material;k.ghost=m.material.clone();k.ghost.skinning=m.material.skinning;k.ghost.transparent=true;k.ghost.depthWrite=false}
 if(u.a<1){k.ghost.opacity=u.a;m.material=k.ghost}else m.material=k.solid})}}
@@ -1428,9 +1436,12 @@ function currentStair(x=px,z=pz,y=py){return STAIRS.find(st=>stairRegion(st,x,z,
 function floorAt(){let f=0;for(const s of solids)if(!s.open&&!s.rail&&!s.stairUnder&&px>s.x1-.2&&px<s.x2+.2&&pz>s.z1-.2&&pz<s.z2+.2&&s.y1<=py+.25)f=Math.max(f,s.y1);for(const st of STAIRS){const h=stairTarget(st);if(h!==null)f=Math.max(f,h)}return f}
 let sceneStatsTimer=0,sceneStatsLogged=false;
 function tuneShadowCasters(){scene.updateMatrixWorld(true);scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;let tag='';for(let p=o;p&&p!==scene;p=p.parent)tag+=' '+(p.name||'');const keep=o.isSkinnedMesh||/haru|aiko|character|student|teacher|tree|sakura|gate|building|facade|roof/i.test(tag);if(keep)return;const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,w=b.max.x-b.min.x,h=b.max.y-b.min.y,d=b.max.z-b.min.z;if(w<2.2&&h<2.2&&d<2.2)o.castShadow=false})}
+function aimBone(b,x,y,z){const c=b&&(b.children.find(o=>o.isBone)||b.children[0]);if(!c)return;b.parent.updateWorldMatrix(true,false);b.updateWorldMatrix(false,true);
+ const d=c.getWorldPosition(new T.Vector3()).sub(b.getWorldPosition(new T.Vector3())).normalize(),q=b.getWorldQuaternion(new T.Quaternion()),p=b.parent.getWorldQuaternion(new T.Quaternion()).invert();
+ b.quaternion.copy(p.multiply(new T.Quaternion().setFromUnitVectors(d,new T.Vector3(x,y,z).normalize())).multiply(q))}
 function logSceneBuilderStats(){const rows={};let total=0,visible=0,instances=0;scene.traverse(o=>{if(!o.isMesh)return;total++;let shown=true,a=o;while(a){shown=shown&&a.visible;a=a.parent}if(shown)visible++;if(o.isInstancedMesh)instances++;a=o;while(a.parent&&a.parent!==scene)a=a.parent;const key=a.name||a.type||'Scene Root';(rows[key]||(rows[key]={meshes:0,visible:0,instances:0})).meshes++;if(shown)rows[key].visible++;if(o.isInstancedMesh)rows[key].instances++});console.log('[Kurohama] Scene meshes:',total,'visible:',visible,'instanced meshes:',instances,'box buckets:',boxBucketCount);console.table(rows)}
 let low=0,due=0,calls=0,tris=0,good=0,hold=0,stk=0;function loop(t){raf=requestAnimationFrame(loop);if(t<due-4)return;due+=25;if(due<t+12)due=t+25;const el=Math.max(0,t-last);last=t;const rawDt=Math.max(.001,Math.min(el/1000,.05));dtSum-=dtSamples[dtIndex];dtSamples[dtIndex]=rawDt;dtSum+=rawDt;dtIndex=(dtIndex+1)%dtSamples.length;dtCount=Math.min(dtCount+1,dtSamples.length);const smoothedDt=dtSum/dtCount;fpsElapsed+=el;let dt=rawDt;accumulator=0;
-fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;if(!document.hidden&&fpsElapsed<1500){let n=PR;if(hold>0)hold--;if(fps<38){good=0;if(++low>=2){n=Math.max(PRMIN,PR-.05);low=0;hold=3}}else if(fps>=39.5){low=0;if(++good>=3&&!hold){n=Math.min(PRMAX,PR+.05);good=0}}else{good=0;low=0}n=Math.round(n*100)/100;if(n!==PR){PR=n;ren.setPixelRatio(PR);size()}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps)+' FPS · '+PR.toFixed(2)+'x · '+calls+' calls · '+Math.round(tris/1000)+'k tri';}
+fN++;if(fpsElapsed>=1000){const fps=fN*1000/fpsElapsed;if(!document.hidden&&fpsElapsed<1500){let n=PR;if(hold>0)hold--;if(fps<38){good=0;if(++low>=2){n=Math.max(PRMIN,PR-.05);low=0;hold=3}}else if(fps>=39.5){low=0;if(++good>=3&&!hold){n=Math.min(PRMAX,PR+.05);good=0}}else{good=0;low=0}n=Math.round(n*100)/100;if(prefs.gfx==='Adaptive'&&n!==PR){PR=n;ren.setPixelRatio(PR);size()}}fN=0;fpsElapsed=0;if(fpsOn)fpsEl.textContent=Math.round(fps);}
 let x=move.x+(keys.d?1:0)-(keys.a?1:0),z=move.y+(keys.s?1:0)-(keys.w?1:0),m=Math.hypot(x,z);if(m>1){x/=m;z/=m;m=1}if(busy)m=0;
 const c=Math.cos(yaw),s=Math.sin(yaw),want=(runHeld&&m>.1?8.0:m>.1?1.7+m*1.9:0)*(window.speedBoost||1),dx=m?(x*c+z*s)/m:0,dz=m?(z*c-x*s)/m:0,e=Math.min(1,dt*10);vx+=(dx*want-vx)*e;vz+=(dz*want-vz)*e;
 const ox=px,oz=pz;if(window.__openingActive){const q=Math.max(0,Math.min(1,window.__openingProgress||0)),v=Math.min(1,q/.90),u=v*v*(3-2*v);px=0;pz=11.8-25.3*u;py=0;face=Math.PI;vx=vz=vy=0;}const nx=Math.max(-45,Math.min(45,px+vx*dt)),nz=Math.max(-45,Math.min(45,pz+vz*dt));{const n=Math.max(1,Math.ceil(Math.hypot(nx-px,nz-pz)/.15)),mx=(nx-px)/n,mz=(nz-pz)/n;for(let i=0;i<n;i++){px+=mx;pz+=mz;if(!window.__openingActive)collide()}}
@@ -1460,11 +1471,10 @@ AB[3].rotation.set(.68+br*.025,0,-sn*.3);AB[4].rotation.z=g*(.5+Math.sin(t*4)*.2
 AB[5].rotation.set(-.38-br*.025+wv*1.77,0,sn*.1);AB[6].rotation.x=wv*(.6+Math.sin(t*11)*.4);
 AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math.cos(ph))*.6*walkW;AB[10].rotation.z=-Math.max(0,-Math.cos(ph))*.6*walkW;
 }else{
-  // Keep torso/root fixed; only the head tracks Haru.
-  const headYaw=Math.atan2(px-r.x,pz-r.z)-aikoRoot.rotation.y;AB[2].rotation.y=nearNow?Math.max(-1.1,Math.min(1.1,headYaw)):0;
-  // Thighs fold forward, shins hang vertically, and both arms rest forward on the desk.
-  AB[7].rotation.x=-PI/2;AB[9].rotation.x=-PI/2;AB[8].rotation.x=0;AB[10].rotation.x=0;
-  AB[3].rotation.set(-PI/2,0,0);AB[4].rotation.set(0,0,0);AB[5].rotation.set(-PI/2,0,0);AB[6].rotation.set(0,0,0);
+  // Only the head tracks Haru. Limbs are aimed in world space, so any bind pose bends the right way.
+  const headYaw=Math.atan2(px-r.x,pz-r.z)-aikoRoot.rotation.y;if(nearNow)AB[2].rotateY(Math.max(-1.1,Math.min(1.1,Math.atan2(Math.sin(headYaw),Math.cos(headYaw)))));
+  const fx0=Math.sin(aikoRoot.rotation.y),fz0=Math.cos(aikoRoot.rotation.y);
+  for(const[i,f,y]of[[7,1,0],[9,1,0],[8,0,-1],[10,0,-1],[3,.3,-1],[5,.3,-1],[4,1,-.15],[6,1,-.15]])aimBone(AB[i],fx0*f,y,fz0*f);
 }
 aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22);aikoGlow.visible=!window.__aikoSeated}
 
@@ -1488,7 +1498,15 @@ cam.updateMatrixWorld();fadeNear(dt);updateLabels();arrow();{const u=32/1024,sx=
 shadowClock+=dt;if(Math.hypot(px-shadowX,pz-shadowZ)>=2){shadowDirty=true;shadowX=px;shadowZ=pz}if(shadowClock>=.5){shadowDirty=true;shadowClock=0}paintSky();{const inB=Math.abs(px)<24&&pz<-10.75&&pz>-38,roof=py>2*FH-.6&&!(px>1&&px<6.5&&pz<-28),out=!inB||roof;if(out!==sun.castShadow){sun.castShadow=out;shadowDirty=out}}if(sun.castShadow&&shadowDirty){nearShadows();ren.shadowMap.needsUpdate=true;shadowDirty=false}else ren.shadowMap.needsUpdate=false;
 cullFloors();tickDoors(dt);
 if(window.kurohamaNpcUpdate)window.kurohamaNpcUpdate(dt);if(window.campusSakuraUpdate)window.campusSakuraUpdate(dt);sceneStatsTimer+=dt;if(!sceneStatsLogged&&sceneStatsTimer>2.5){sceneStatsLogged=true;logSceneBuilderStats()}if((tick+=dt)>3){tick=0;save()}ren.render(scene,cam);calls=ren.info.render.calls;tris=ren.info.render.triangles}
-let fpsOn=false;const debugToggle=document.createElement('button');debugToggle.id='debugToggle';debugToggle.type='button';debugToggle.textContent='⚙';debugToggle.title='Debug controls';debugToggle.setAttribute('aria-label','Toggle debug controls');const debugPanel=document.createElement('div');debugPanel.id='debugPanel';debugPanel.hidden=true;const fpsEl=document.createElement('button');fpsEl.textContent='FPS: off';fpsEl.onclick=()=>{fpsOn=!fpsOn;fpsEl.textContent=fpsOn?'FPS: on':'FPS: off'};const modeEl=document.createElement('button');modeEl.textContent='Adaptive';modeEl.onclick=()=>{renderMode=renderMode==='Adaptive'?'Native':'Adaptive';modeEl.textContent=renderMode;last=performance.now()};debugPanel.append(fpsEl,modeEl);debugToggle.onclick=()=>{debugPanel.hidden=!debugPanel.hidden};w.append(debugToggle,debugPanel);
+let prefs={fps:false,gfx:'Adaptive'};try{Object.assign(prefs,JSON.parse(localStorage.getItem('kurohama-prefs')))}catch(e){}
+let fpsOn=prefs.fps;const fpsEl=document.createElement('div');fpsEl.id='fpsNum';fpsEl.hidden=!fpsOn;w.appendChild(fpsEl);
+const GFX={Low:[.7,false],Medium:[.85,true],High:[1,true],Adaptive:[.9,true]};
+function applyGfx(){const[p,sh]=GFX[prefs.gfx]||GFX.Adaptive;PR=p;ren.setPixelRatio(p);if(ren.shadowMap.enabled!==sh){ren.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}ren.shadowMap.needsUpdate=sh;size()}
+window.gfxUI=()=>{$('settingsFps').textContent='FPS counter: '+(fpsOn?'On':'Off');$('settingsGfx').textContent='Graphics: '+prefs.gfx};
+const keep=()=>{try{localStorage.setItem('kurohama-prefs',JSON.stringify(prefs))}catch(e){}window.gfxUI()};
+$('settingsFps').onclick=()=>{prefs.fps=fpsOn=!fpsOn;fpsEl.hidden=!fpsOn;keep()};
+$('settingsGfx').onclick=()=>{const k=Object.keys(GFX);prefs.gfx=k[(k.indexOf(prefs.gfx)+1)%k.length];applyGfx();keep()};
+applyGfx();
 let sid,lid,lx,ly;const st=$('stick');
 const zn=$('zone');let jx,jy;
 function joy(e){const x=(e.clientX-jx)/56,y=(e.clientY-jy)/56,m=Math.hypot(x,y),k=m<.12?0:Math.min(1,(m-.12)/.78)/m;move.x=x*k;move.y=y*k;const c=56/Math.max(1,m);$('nub').style.transform=`translate(${x*c}px,${y*c}px)`}
@@ -5412,18 +5430,19 @@ const tick=now=>{
 };
 requestAnimationFrame(tick);
 camBoxes=null;
+window.chapterShards=shards;
 })();
 </script>
 <script type="text/x-game">
 (function(){
   const VERSION=6;
   const textEl=$('objectiveText'),subEl=$('objectiveSub'),markEl=$('obj').querySelector('.objective-mark');
-  const teacher=people.find(p=>p.name==='Mr. Sato');
-  const teacherAct=acts.find(a=>a.label&&a.label()==='Talk to Mr. Sato');
-  const renAct=acts.find(a=>a.label&&a.label()==='Talk to Ren');
-  const mikaAct=acts.find(a=>a.label&&a.label()==='Talk to Mika');
-  const aikoAct=acts.find(a=>a.label&&a.label()==='Talk to Aiko');
-  if(!teacher||!teacherAct||!renAct||!mikaAct||!aikoAct){console.error('Chapter 1: required NPC actions missing');return;}
+  const teacher=people.find(p=>p.name==='Mr. Sato')||{g:new T.Group()};
+  const teacherAct=acts.find(a=>a.label&&a.label()==='Talk to Mr. Sato')||{};
+  const renAct=acts.find(a=>a.label&&a.label()==='Talk to Ren')||{};
+  const mikaAct=acts.find(a=>a.label&&a.label()==='Talk to Mika')||{};
+  const aikoAct=acts.find(a=>a.label&&a.label()==='Talk to Aiko')||{};
+  if([teacherAct,renAct,mikaAct,aikoAct].some(a=>!a.label))console.error('Chapter 1: required NPC actions missing');
   window.__chapterAikoAct=aikoAct;
 
   // Keep all NPC name labels hidden; only the small objective marker is shown.
@@ -5439,7 +5458,7 @@ camBoxes=null;
 
   // New story version resets only saved chapter progression, not the world/map.
   if(S.storyVersion!==VERSION){
-    S.storyVersion=VERSION;S.stage=0;S.c1Step=0;S.c1Complete=0;S.c1TitleSeen=1;S.c1CutsceneDone=0;
+    S.storyVersion=VERSION;S.stage=0;S.c1Step=0;S.c1Complete=0;S.c1TitleSeen=1;S.c1CutsceneDone=0;S.openingDone=0;
     S.chapter1Unlocked=1;S.shards=[];S.seen=[];S.met=[];S.hearts={};S.pos=[0,0,11.8];
     S.seatChoice='';S.c1AikoDone=0;S.c1TeacherSpoke=0;S.c1Complete=0;px=fx=0;py=fy=0;pz=fz=11.8;vx=vz=vy=0;sky.set(0x7fc9ff);scene.fog.color.set(0x7fc9ff);sun.color.set(0xffcf94);sun.intensity=1.42;hemi.intensity=.5;
   }
@@ -5523,11 +5542,11 @@ camBoxes=null;
     if(activeOpeningResolve)activeOpeningResolve();activeOpeningAudio=null;activeOpeningResolve=null;
     w.classList.remove('opening-cinematic');w.classList.remove('opening-controls-hidden');
     busy=false;talk='';move.x=move.y=0;vx=vz=vy=0;px=0;py=0;pz=7.5;fx=0;fy=0;fz=7.5;face=Math.PI;yaw=0;pitch=.28;camD=4.5;hero.position.set(px,py,pz);hero.rotation.y=0;
-    S.c1CutsceneDone=1;save();setStep(1);$('dlg').hidden=true;w.classList.remove('dialogue-active');
+    S.c1CutsceneDone=1;S.openingDone=1;save();setStep(1);$('dlg').hidden=true;w.classList.remove('dialogue-active');
   }
   skip.onclick=e=>{e.preventDefault();e.stopPropagation();finishOpening();};
   async function startOpening(){
-    if(S.c1CutsceneDone||S.c1Step>0)return;
+    if(S.openingDone||S.c1Step>0)return;
     if(window.kurohamaGate)window.kurohamaGate.open=true;
     openingSkipped=false;window.__openingActive=true;window.__openingProgress=0;window.__openingStart=performance.now();
     busy=true;talk='';move.x=move.y=0;runHeld=false;jumpQueued=false;
@@ -5594,7 +5613,7 @@ camBoxes=null;
     ['I’ll keep that in mind.',()=>setStep(8)],['I’ll look into it.',()=>setStep(8)]
   ]));
   const shardActs=acts.filter(a=>a.label&&a.label()==='Take shard').slice(0,3);
-  shards.forEach(q=>{if(q.i>=3){q.m.visible=false;q.act.label=()=>'';q.act.go=()=>{};}});
+  (window.chapterShards||[]).forEach(q=>{if(q.i>=3){q.m.visible=false;q.act.label=()=>'';q.act.go=()=>{};}});
   shardActs.forEach((act,i)=>{const collect=act.go;act.label=()=>S.c1Step===8+i?'Collect Memory Shard '+(i+1)+'/3':'';act.go=()=>{
     if(S.c1Step!==8+i)return;collect();setStep(9+i);
   };});
@@ -5690,14 +5709,13 @@ camBoxes=null;
     e.preventDefault();e.stopPropagation();
     if(!panel.hidden){panel.hidden=true;return;}
     settingsControls.hidden=false;restartPrompt.hidden=true;
-    $('settingsSound').textContent='Sound: '+(mute?'Off':'On');
+    $('settingsSound').textContent='Sound: '+(mute?'Off':'On');window.gfxUI();
     panel.hidden=false;
   };
   $('settingsSound').onclick=e=>{
     e.preventDefault();e.stopPropagation();$('snd').click();
     $('settingsSound').textContent='Sound: '+(mute?'Off':'On');
   };
-  $('closeSettings').onclick=e=>{e.preventDefault();e.stopPropagation();panel.hidden=true;};
   $('rst').onclick=e=>{
     e.preventDefault();e.stopPropagation();settingsControls.hidden=true;restartPrompt.hidden=false;
   };
@@ -5714,7 +5732,7 @@ camBoxes=null;
   updateObjective();classTick();syncMarkers();
   // Close the legacy welcome dialogue; the cinematic is now the first content the player sees.
   clearInterval(tw);tw=0;$('dlg').hidden=true;busy=false;talk='';w.classList.remove('dialogue-active');
-  if(!S.c1CutsceneDone&&S.c1Step===0)startOpening();
+  if(!S.openingDone&&S.c1Step===0)startOpening();
   else{w.classList.remove('opening-controls-hidden');S.c1CutsceneDone=1;save();}
 })();
 </script>
