@@ -146,6 +146,7 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 #w #dlg>p{font-size:15px;line-height:1.4;margin:6px 0}
 #w #dlg>div{display:flex;flex-direction:column;gap:6px;max-height:none;overflow-y:auto}
 #w #dlg>div button{flex:0 0 auto;width:100%;margin:0;min-height:36px;font-size:14px;text-align:left;padding:7px 12px}
+#w #fpsNum{left:50%;transform:translateX(-50%);top:8px;bottom:auto;font:700 17px monospace;color:#fff;background:#000c;padding:6px 12px;border-radius:8px;white-space:nowrap;z-index:900}
 </style></head><body>
 <div id="loading" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1b1430;color:#fff;font:bold 18px sans-serif">Loading Kurohama High…</div>
 <script>
@@ -1327,6 +1328,7 @@ function lobbyView(on){
  if(lobbyHidden){for(const o of lobbyHidden)o.visible=true;lobbyHidden=null}
  if(!on)return;
  G[0].visible=true;if(ceilingGroup)ceilingGroup.visible=true;lobbyHidden=[];
+ if(pz<2&&Math.abs(px)<10){for(const o of G[0].children){const u=o.userData;o.visible=!u.off&&!u.clone;if(u.door)for(const c of o.children)c.visible=!c.userData.off}return}
  for(const o of G[0].children){if(o.userData.lobby===undefined){o.updateMatrixWorld(true);const v=new T.Vector3(),m=new T.Matrix4(),hit=()=>Math.abs(v.x)<12&&v.z<-11.9&&v.z>-38.6;let yes=false;
    o.traverse(c=>{if(c.isInstancedMesh){for(let n=0;n<c.count&&!yes;n++){c.getMatrixAt(n,m);v.setFromMatrixPosition(m).applyMatrix4(c.matrixWorld);yes=hit()}}else if(c.isMesh||c.isSprite||c.isLight){c.getWorldPosition(v);yes=yes||hit()}});o.userData.lobby=yes}
   if(!o.userData.lobby&&o.visible){o.visible=false;lobbyHidden.push(o)}}}
@@ -1373,7 +1375,7 @@ function cullFloors(){
  // floors whose walls, floor slabs and stairs are drawn
  const shown=l=>l===activeFloor||(flight&&(l===stairNow.l||l===stairNow.l+1))||(nearWell&&l===activeFloor-1);
  const seen=k=>{const i=k.indexOf(':');if(!zoneSeen(mine,k.slice(i+1)))return false;return k[0]!=='r'||ZROOMS[+k.slice(1,i)].open};
- for(let l=0;l<G.length;l++){const own=l===activeFloor,struct=shown(l);G[l].visible=ins;
+ for(let l=0;l<G.length;l++){const own=l===activeFloor,struct=shown(l);G[l].visible=ins||(l===0&&!!lobbyHidden);
   for(const child of G[l].children){const u=child.userData,c=u.cullCell,k=u.zk;
    if(u.door){child.visible=true;for(const q of child.children)q.visible=!q.userData.off&&(struct||!!q.userData.well)}
    else if(u.off)child.visible=false;
@@ -1460,6 +1462,7 @@ setHaruAction(wantedAction);const movingAction=haruAction!=='idle',idleWeight=mo
 const before=Math.floor(phase*2);if(movingAction&&sp>.02)phase+=dt*sp/((haruAction==='run'?3.8:2.4)*BODY);
 if(movingAction&&moveWeight>.3&&sp>.2&&Math.floor(phase*2)!==before)step();
 pose(phase,moveWeight,haruAction==='run'?1:0,t,idleWeight);
+bones[2].rotation.y=idleWeight*Math.sin(t/2300)*Math.max(0,Math.sin(t/3700))*.6;bones[1].rotation.x=idleWeight*Math.sin(t/620)*.022+(haruAction==='run'?.12:0);
 if(window.__openingActive&&window.__openingProgress>.9)bones[2].rotation.x=-.3;
 if(window.__haruSit){for(const l of[5,8]){bones[l].rotation.x=-1.57;bones[l+1].rotation.x=1.57;bones[l+2].rotation.x=0}}
 if(Math.abs(py-vis)>.22)vis=py;else vis+=(py-vis)*Math.min(1,dt*18);hero.position.set(px,window.__haruSit?.52-.5*2.4*BODY:vis,pz);hero.rotation.set(0,face,0);
@@ -1480,6 +1483,7 @@ AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math
   const fx0=Math.sin(aikoRoot.rotation.y),fz0=Math.cos(aikoRoot.rotation.y);
   for(const[i,f,y]of[[7,1,0],[9,1,0],[8,0,-1],[10,0,-1],[3,.3,-1],[5,.3,-1],[4,1,-.15],[6,1,-.15]]){const c=t%14,writing=i===6&&c<5,hair=c>8&&c<10.5&&(i===5||i===6);
     aimBone(AB[i],fx0*(hair?(i===5?.5:-.2):f),hair?(i===5?-.4:1):y+(writing?Math.sin(t*11)*.07:0),fz0*(hair?(i===5?.5:-.2):f));}
+  AB[1].rotateZ(Math.sin(t*1.7)*.025);AB[2].rotateZ(Math.sin(t*.43)*.07);
   if(talk=='Aiko')AB[2].rotateZ(Math.sin(t*4)*.08);else if(!nearNow&&t%14>11)AB[2].rotateY(Math.sin(t*1.5)*.5);
 }
 aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22);aikoGlow.visible=!window.__aikoSeated}
@@ -5423,7 +5427,7 @@ const tick=now=>{
  const dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;
  const got=have();
  for(const q of shards){const here=!got.includes(q.i)&&q.i<3;q.act.y=here?q.y:-999;
-  q.m.visible=here&&Math.hypot(q.m.position.x-px,q.m.position.z-pz)<40;
+  q.m.visible=here&&Math.hypot(q.m.position.x-px,q.m.position.z-pz)<9;
   if(q.m.visible){q.m.position.y=q.y+1+Math.sin(now*.002+q.i)*.15;q.m.children[0].rotation.y+=dt*1.8}}
  const chapterGot=got.filter(i=>i>=0&&i<3).length;if(chapterGot!==shown){shown=chapterGot;count.textContent='Memory Shards: '+shown+'/3';door.s.open=shown>=3;door.m.visible=lock.visible=!door.s.open}
  if((top-=dt)<0){top=1;const o=$('obj');count.style.top=o.offsetTop+o.offsetHeight+6+'px'}
@@ -5474,11 +5478,11 @@ window.chapterShards=shards;
     ['Opening cutscene','Kurohama High • Entrance'],
     ['Go to Class 1-B','Kurohama High • Courtyard'],
     ['Talk to Aiko','Classroom 1-B'],
-    ['Choose your seat','Classroom 1-B'],
+    ['Take your seat','Classroom 1-B'],
     ['Go to the cafeteria to meet Ren','Kurohama High • Cafeteria'],
     ['Talk to Ren','Cafeteria • Lunch'],
     ['Choose something to eat','Cafeteria • Lunch'],
-    ['Talk to Mika','Rooftop • After lunch'],
+    ['Talk to Aiko','Rooftop • After lunch'],
     ['Collect Memory Shard 1/3','School grounds • Memory shard'],
     ['Collect Memory Shard 2/3','Classroom wing • Memory shard'],
     ['Collect Memory Shard 3/3','Cafeteria wing • Memory shard'],
@@ -5584,7 +5588,7 @@ window.chapterShards=shards;
   });
 
   // Choosing either seat is one quest completion. Mr. Sato then walks in and speaks automatically.
-  const seatAct={x:haruSeat.x,z:haruSeat.z,y:0,r:2,label:()=>S.c1Step===3?'Choose a seat':'',go(){
+  const seatAct={x:haruSeat.x,z:haruSeat.z,y:0,r:2,label:()=>'',go(){
     if(S.c1Step!==3||S.seatChoice)return;
     say('Haru','I should pick a seat before homeroom starts.',[
       ['Window seat',()=>{S.seatChoice='window';sitHaru(-13.65);}],
@@ -5614,10 +5618,10 @@ window.chapterShards=shards;
       ['Milk and a sandwich',()=>{S.lunchChoice='milk-and-sandwich';say('Haru','That should be enough.',[['Finish lunch',()=>setStep(7)]])}]
     ]);
   }};acts.push(foodAct);
-  gated(mikaAct,7,'Talk to Mika',()=>say('Mika','Students sometimes find black glass around school. They call them Hollow Shards. Pick one up and you hear somebody whisper your name.',[
-    ['Have you heard it?',()=>say('Mika','Once. It sounded like me.',[['...',()=>setStep(8)]])]
-  ]));
   const shardActs=acts.filter(a=>a.label&&a.label()==='Take shard').slice(0,3);
+  const POOL=[[-6.2,FH,-13.3],[-3.75,0,-35.6],[22.6,FH,-13],[-18.8,0,-36.8],[18.8,FH,-36.8],[-18.8,FH,-36.8],[-22.8,FH,-13]];
+  if(!Array.isArray(S.shardSpots))S.shardSpots=POOL.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);
+  (window.chapterShards||[]).slice(0,3).forEach((q,i)=>{const[x,y,z]=POOL[S.shardSpots[i]];q.y=y;q.m.position.set(x,y+1,z);q.act.x=x;q.act.z=z;q.act.y=y});
   (window.chapterShards||[]).forEach(q=>{if(q.i>=3){q.m.visible=false;q.act.label=()=>'';q.act.go=()=>{};}});
   shardActs.forEach((act,i)=>{const collect=act.go;act.label=()=>S.c1Step===8+i?'Collect Memory Shard '+(i+1)+'/3':'';act.go=()=>{
     if(S.c1Step!==8+i)return;collect();setStep(9+i);[523,784,1047].forEach((f,n)=>beep(f,.3,.09,'sine',n*.09));bell();
@@ -5666,9 +5670,15 @@ window.chapterShards=shards;
     const mix=new T.AnimationMixer(m),find=n=>gl.animations.find(c=>c.name===n),clip=find('Sit');mix.clipAction(clip||find('Idle')).play();mix.update(.5);
     if(clip){g.updateMatrixWorld(true);const hip=m.getObjectByName('Hips');if(hip)g.position.y=.5-hip.getWorldPosition(new T.Vector3()).y}else{m.updateMatrixWorld(true);const Q=new T.Quaternion(),ax=new T.Vector3(0,0,1);
       m.traverse(o=>{const a=/^thigh/.test(o.name)?-1.55:/^shin/.test(o.name)?1.55:0;if(!a)return;o.parent.updateWorldMatrix(true,false);o.parent.getWorldQuaternion(Q).invert();const v=ax.clone().applyQuaternion(Q);o.quaternion.premultiply(Q.setFromAxisAngle(v,a))});g.position.y=.58;}
+    g.updateMatrixWorld(true);const hp=m.getObjectByName('Hips')||m.getObjectByName('hips');if(hp){const v=hp.getWorldPosition(new T.Vector3());g.position.x+=x+.05-v.x;g.position.z+=z-v.z;g.position.y+=.55-v.y}
     seated.push({g,box});},undefined,e=>console.error(file,e));}
   sitter('assets/npc_glb.glb',-14.7,-20.35,1.65);
-  sitter('assets/kaito_rigged.glb',-11.9,-16.55,1.7);
+  sitter('assets/kaito_rigged.glb',-11.77,-16.53,1.7);
+  const mika=people.find(p=>p.name==='Mika');if(mika){mika.g.userData.chapterVisible=false;mika.g.position.set(0,-50,0)}
+  mikaAct.label=()=>'';
+  gated(roofAiko,7,'Talk to Aiko',()=>say('Aiko','Students sometimes find black glass around school. They call them Hollow Shards. Pick one up and you hear somebody whisper your name.',[
+    ['Have you heard it?',()=>say('Aiko','Once. It sounded like me.',[['...',()=>setStep(8)]])]
+  ]));
   function classTick(){
     seated.forEach(q=>{const near=Math.hypot(px+14,pz+17)<14&&py<2;q.g.visible=window.__inClass&&near;if(q.box&&window.__inClass)q.box.visible=false});
     const inClass=S.c1Step<4;window.__inClass=inClass;window.__aikoSeated=inClass;
@@ -5682,7 +5692,7 @@ window.chapterShards=shards;
     const step=S.c1Step;
     for(const p of [teacher,people.find(q=>q.name==='Ren'),people.find(q=>q.name==='Mika'),{g:aikoRoot}]){
       if(!p||!p.marker)continue;
-      const active=!S.c1Complete&&((p===teacher&&step===11)||(p.g===aikoRoot&&step===2)||(p.name==='Ren'&&step===5)||(p.name==='Mika'&&step===7));
+      const active=!S.c1Complete&&((p===teacher&&step===11)||(p.g===aikoRoot&&(step===2||step===7))||(p.name==='Ren'&&step===5)||(p.name==='Mika'&&step===7));
       const pos=p.g.position,d=Math.hypot(px-pos.x,pz-pos.z);p.marker.visible=active&&(p.g===aikoRoot||d>1.8);
       p.marker.material.opacity=p.g===aikoRoot?1:Math.max(0,Math.min(1,(d-1.8)/1.2));
     }
@@ -5696,12 +5706,13 @@ window.chapterShards=shards;
     if(s===5)return renAct;
     if(s===6)return gpt(16,-22.2);
     if(s===7)return gpt(-6,-16,2*FH);
-    if(s>=8&&s<=10){const a=shardActs[s-8];return a?gpt(a.x,a.z,a.y):null;}
+    if(s>=8&&s<=10)return null;
     if(s===11)return teacher.g.position;
     return null;
   };
   mission=function(){
     classTick();
+    if(S.c1Step===3&&!busy&&!S.seatChoice&&!window.__openingActive){S.seatChoice='window';sitHaru(-13.65)}
     if(!busy&&!window.__openingActive&&!S.c1Complete&&py<2){
       if(S.c1Step===1&&Math.hypot(px-classroomEntry.x,pz-classroomEntry.z)<3.6)setStep(2);
     }
@@ -5833,7 +5844,7 @@ function renLife(){const t=performance.now()/1000,c=t%11,yaw=R.g.rotation.y,ax=M
   else if(c>6&&c<8){const k=Math.sin((c-6)*Math.PI/2);bend(R,/upper.?arm/i,ax,0,az,-2.6*k)}}
 let mood='Idle',left=3,sitW=0;const CHAIR=[-22.25,-18.1];
 function satoLife(dt){const g=M.g,p=g.position;
-  if((left-=dt)<=0){const m=['Idle','Explain','AdjustGlasses','PointBoard','WriteBoard','Sit','Sit'];let n;do n=m[Math.random()*m.length|0];while(n===mood);mood=n;left=5+Math.random()*4}
+  if((left-=dt)<=0){const r=Math.random();mood=r<.08&&mood!=='AdjustGlasses'?'AdjustGlasses':r<.4?'Idle':'Sit';left=mood==='AdjustGlasses'?2.5:9+Math.random()*6}
   if(talk=='Mr. Sato'){M.play('Explain');return}
   const sit=mood==='Sit',to=sit?CHAIR:[-20.15,-17],dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(dx,dz);
   if(d>.05){sitW=0;M.play('Walk');turn(g,Math.atan2(dx,dz),dt);const k=Math.min(d,.8*dt);p.x+=dx/d*k;p.z+=dz/d*k;left=Math.max(left,4);return}
