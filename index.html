@@ -1390,7 +1390,7 @@ function cullFloors(){
  }
 }
 function fadeNear(dt){
-for(let i=0;i<=people.length;i++){const g=i<people.length?people[i].g:aikoRoot;const q=g.position,c=cam.position,dy=c.y-Math.max(q.y,Math.min(q.y+1.8,c.y)),d=Math.hypot(c.x-q.x,dy,c.z-q.z),want=Math.max(.1,Math.min(1,(d-.8)/.8));
+for(let i=0;i<=people.length;i++){const g=i<people.length?people[i].g:aikoRoot;const q=g.position,c=cam.position,dy=c.y-Math.max(q.y,Math.min(q.y+1.8,c.y)),d=Math.hypot(c.x-q.x,dy,c.z-q.z),want=window.__inClass?(d<.45?.1:1):Math.max(.1,Math.min(1,(d-.8)/.8));
 const u=g.userData;if(u.a===undefined)u.a=1;if(u.a===1&&want===1)continue;u.a+=(want-u.a)*Math.min(1,dt*12);if(Math.abs(want-u.a)<.02)u.a=want;
 g.traverse(m=>{if(!m.isMesh)return;const k=m.userData;if(!k.solid){if(m.material.transparent)return;k.solid=m.material;k.ghost=m.material.clone();k.ghost.skinning=m.material.skinning;k.ghost.transparent=true;k.ghost.depthWrite=false}
 if(u.a<1){k.ghost.opacity=u.a;m.material=k.ghost}else m.material=k.solid})}}
@@ -1451,8 +1451,8 @@ for(let bi=0;bi<AB.length;bi++){AB[bi].position.copy(aikoBind[bi].p);AB[bi].quat
 AB[0].position.y=-.03+Math.abs(Math.cos(ph))*.012*walkW;AB[1].rotation.z=br*.012;AB[2].rotation.set(0,nearNow||walking?0:Math.sin(t*.6)*.25,g*Math.sin(t*7)*.05);
 AB[3].rotation.set(.68+br*.025,0,-sn*.3);AB[4].rotation.z=g*(.5+Math.sin(t*4)*.25);
 AB[5].rotation.set(-.38-br*.025+wv*1.77,0,sn*.1);AB[6].rotation.x=wv*(.6+Math.sin(t*11)*.4);
-AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math.cos(ph))*.6*walkW;AB[10].rotation.z=-Math.max(0,-Math.cos(ph))*.6*walkW;if(window.__aikoSeated){AB[7].rotation.z=AB[9].rotation.z=1.45;AB[8].rotation.z=AB[10].rotation.z=-1.45;}
-aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22)}
+AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math.cos(ph))*.6*walkW;AB[10].rotation.z=-Math.max(0,-Math.cos(ph))*.6*walkW;if(window.__aikoSeated){AB[7].rotation.z=AB[9].rotation.z=1.35;AB[8].rotation.z=AB[10].rotation.z=-1.3;}
+aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22);aikoGlow.visible=!window.__aikoSeated}
 
 const inside=Math.abs(px)<24&&pz<-10.75&&pz>-38,stairState=inside?currentStair():null,onLeftStair=!!stairState&&stairState.l===0,onRightStair=!!stairState&&stairState.l===1;
 near=null;let best=2.8;for(const a of acts){if(!a.label||!a.label())continue;const q=a.p?a.p.g.position:a,d=Math.hypot(px-q.x,pz-q.z)-(a.r?a.r-2.8:0);if(a.pri&&d<3.2)d-=10;if(d<best&&Math.abs(py-a.y)<1.5){best=d;near=a}}
@@ -5433,8 +5433,8 @@ camBoxes=null;
   const objectives=[
     ['Opening cutscene','Kurohama High • Entrance'],
     ['Go to Class 1-B','Kurohama High • Courtyard'],
-    ['Talk to Aiko','Classroom 1-B • Aiko’s desk'],
-    ['Choose your seat','Classroom 1-B • Student desks'],
+    ['Go to Class 1-B','Classroom 1-B'],
+    ['Go to Class 1-B','Classroom 1-B'],
     ['Go to the cafeteria','Kurohama High • Cafeteria'],
     ['Talk to Ren','Cafeteria • Lunch'],
     ['Choose something to eat','Cafeteria • Lunch'],
@@ -5480,6 +5480,7 @@ camBoxes=null;
   }
   let lastProgress=performance.now(),hintShown=0;
   function gated(act,step,label,fn){act.label=()=>S.c1Step===step?label:'';act.go=()=>{if(S.c1Step===step)fn();};act.pri=1;}
+  aikoAct.talkLater=1;
   const sayOnce=(key,n)=>{if(S[key])return;S[key]=1;setStep(n);};
 
   // Three short subtitle beats. Each corresponding MP3 is used if it loads; missing files fall back to 3.5 seconds.
@@ -5547,7 +5548,7 @@ camBoxes=null;
   },30);
 
   // Step 1 completes on arriving at the Class 1-B entrance, then Aiko becomes the next action.
-  gated(aikoAct,2,'Talk to Aiko',()=>{
+  gated(aikoAct,-1,'Talk to Aiko',()=>{
     if(S.c1AikoDone)return;
     say('Aiko','I’m Aiko Mori. My crystal has been reacting to a strange energy around this school. I think it is connected to the old seal.',[
       ['Your crystal can sense it?',()=>sayOnce('c1AikoDone',3)],
@@ -5640,7 +5641,7 @@ camBoxes=null;
     const step=S.c1Step;
     for(const p of [teacher,people.find(q=>q.name==='Ren'),people.find(q=>q.name==='Mika'),{g:aikoRoot}]){
       if(!p||!p.marker)continue;
-      const active=!S.c1Complete&&((p===teacher&&step===11)||(p.g===aikoRoot&&step===2)||(p.name==='Ren'&&step===5)||(p.name==='Mika'&&step===7));
+      const active=!S.c1Complete&&((p===teacher&&step===11)||false||(p.name==='Ren'&&step===5)||(p.name==='Mika'&&step===7));
       const pos=p.g.position,d=Math.hypot(px-pos.x,pz-pos.z);p.marker.visible=active&&d>1.8;
       p.marker.material.opacity=Math.max(0,Math.min(1,(d-1.8)/1.2));
     }
@@ -5648,8 +5649,7 @@ camBoxes=null;
   goal=function(){
     const s=S.c1Step;if(S.c1Complete)return null;
     if(s===1)return gpt(classroomEntry.x,classroomEntry.z);
-    if(s===2)return aikoRoot.position;
-    if(s===3)return gpt(haruSeat.x,haruSeat.z);
+    if(s===2||s===3)return gpt(classroomEntry.x,classroomEntry.z);
     if(s===4)return gpt(cafeteriaEntry.x,cafeteriaEntry.z);
     if(s===5)return renAct;
     if(s===6)return gpt(16,-22.2);
@@ -5658,11 +5658,19 @@ camBoxes=null;
     if(s===11)return teacher.g.position;
     return null;
   };
+  let introOn=false;
+  function intro(){
+    introOn=true;window.__satoTalking=true;
+    say('Mr. Sato','Good morning, everyone. We have a new classmate today. This is Haru. Please make him feel welcome.',[['Nice to meet you all.',()=>
+      say('Aiko','Welcome, Haru. I’m Aiko. That’s Ren over there.',[['Thanks, Aiko.',()=>
+        say('Ren','Yo, Haru. Find me in the cafeteria at lunch.',[['Will do.',()=>{introOn=false;window.__satoTalking=false;lunch();}]])]])]]);
+  }
   mission=function(){
     classTick();
+    const s1=S.c1Step;
+    if(!introOn&&!busy&&!window.__openingActive&&!S.c1Complete&&s1>=1&&s1<4&&py<2&&((px>-23.5&&px<-7&&pz<-12.3&&pz>-21.8)||Math.hypot(px-classroomEntry.x,pz-classroomEntry.z)<3.6)){intro();return;}
     if(!S.c1Complete&&!busy&&!window.__openingActive){
-      if(S.c1Step===1&&py<2&&Math.hypot(px-classroomEntry.x,pz-classroomEntry.z)<3.6)setStep(2);
-      else if(S.c1Step===4&&py<2&&Math.hypot(px-cafeteriaEntry.x,pz-cafeteriaEntry.z)<4.2)setStep(5);
+      if(S.c1Step===4&&py<2&&Math.hypot(px-cafeteriaEntry.x,pz-cafeteriaEntry.z)<4.2)setStep(5);
     }
     updateObjective();syncMarkers();
   };
@@ -5759,7 +5767,7 @@ function sitRen(sit){
   return legs.length>0;
 }
 function updateRen(dt){
-  if(R&&R.mixer&&window.__inClass){R.g.rotation.y=-PI/2;R.play('Idle');R.mixer.update(dt);R.g.position.y=sitRen(true)?FLOOR-.35:FLOOR;return}
+  if(R&&R.mixer&&window.__inClass){R.g.rotation.y=-PI/2;const clip=Object.keys(R.act).find(n=>/sit/i.test(n));R.play(clip||'Idle');R.mixer.update(dt);R.g.position.y=clip?FLOOR:sitRen(true)?FLOOR-.35:FLOOR;return}
   if(R&&legs)sitRen(false);
   if(!R)return;R.g.position.y=FLOOR;renNear=nearTo(R,renNear);
   turn(R.g,renNear?Math.atan2(px-R.g.position.x,pz-R.g.position.z):0,dt);
@@ -5779,6 +5787,15 @@ window.satoEnter=done=>{
   M.g.position.set(PATH[0][0],FLOOR,PATH[0][1]);M.g.rotation.y=0;
   enter={i:1,wait:.7,t:0,settle:0,done};
 };
+let tz=-17,tdir=1,rest=2,gi=0;
+function teach(dt){
+  const g=M.g,extra=Object.keys(M.act).filter(n=>!/idle|walk|sit|run|death/i.test(n));
+  const gesture=()=>M.play(extra.length?extra[gi%extra.length]:'Idle');
+  if(window.__satoTalking){turn(g,PI/2,dt);gesture()}
+  else if(rest>0){rest-=dt;turn(g,PI/2,dt);gesture();if(rest<=0)gi++}
+  else{M.play('Walk');tz+=tdir*.6*dt;turn(g,tdir>0?0:PI,dt);if(tz>-15.6||tz<-18.4){tz=Math.max(-18.4,Math.min(-15.6,tz));tdir=-tdir;rest=4}}
+  g.position.set(PATH[3][0],FLOOR,tz);
+}
 function updateSato(dt){
   if(!M)return;const g=M.g,pos=g.position;
   if(enter){
@@ -5797,7 +5814,7 @@ function updateSato(dt){
   }else if(S.c1Complete||S.c1Step>=11){
     pos.set(GATE[0],0,GATE[1]);satoNear=nearTo(M,satoNear);turn(g,satoNear?Math.atan2(px-pos.x,pz-pos.z):0,dt);M.play('Idle');
   }else if(true){
-    pos.set(PATH[3][0],FLOOR,PATH[3][1]);turn(g,PI/2,dt);M.play('Idle');
+    teach(dt);
   }else{arrived=false;pos.set(PATH[0][0],-50,PATH[0][1])} // not arrived yet: parked out of sight, no collision
   g.userData.chapterVisible=pos.y>-1; // the chapter script hides him unless this is true
   M.p.x=pos.x;M.p.z=pos.z;
