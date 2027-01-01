@@ -142,6 +142,10 @@ html,body{height:100%;margin:0;overflow:hidden}body{background:#171229;color:#ff
 #w.opening-cinematic #openingSkip{display:block!important}
 #mini i.classroom-pin{animation:classPinPulse 1.6s ease-in-out infinite}
 @keyframes classPinPulse{0%,100%{box-shadow:0 0 0 0 #f1b82c88}50%{box-shadow:0 0 0 6px #f1b82c00}}
+#w #dlg{left:50%;right:auto;transform:translateX(-50%);animation:none;width:min(680px,94%);max-height:72%;z-index:40;padding:10px 12px;font-size:15px}
+#w #dlg>p{font-size:15px;line-height:1.4;margin:6px 0}
+#w #dlg>div{display:flex;flex-direction:column;gap:6px;max-height:none;overflow-y:auto}
+#w #dlg>div button{flex:0 0 auto;width:100%;margin:0;min-height:36px;font-size:14px;text-align:left;padding:7px 12px}
 </style></head><body>
 <div id="loading" style="position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#1b1430;color:#fff;font:bold 18px sans-serif">Loading Kurohama High…</div>
 <script>
@@ -1474,7 +1478,9 @@ AB[7].rotation.z=sn*.3;AB[9].rotation.z=-sn*.3;AB[8].rotation.z=-Math.max(0,Math
   // Only the head tracks Haru. Limbs are aimed in world space, so any bind pose bends the right way.
   const headYaw=Math.atan2(px-r.x,pz-r.z)-aikoRoot.rotation.y;if(nearNow)AB[2].rotateY(Math.max(-1.1,Math.min(1.1,Math.atan2(Math.sin(headYaw),Math.cos(headYaw)))));
   const fx0=Math.sin(aikoRoot.rotation.y),fz0=Math.cos(aikoRoot.rotation.y);
-  for(const[i,f,y]of[[7,1,0],[9,1,0],[8,0,-1],[10,0,-1],[3,.3,-1],[5,.3,-1],[4,1,-.15],[6,1,-.15]])aimBone(AB[i],fx0*f,y,fz0*f);
+  for(const[i,f,y]of[[7,1,0],[9,1,0],[8,0,-1],[10,0,-1],[3,.3,-1],[5,.3,-1],[4,1,-.15],[6,1,-.15]]){const c=t%14,writing=i===6&&c<5,hair=c>8&&c<10.5&&(i===5||i===6);
+    aimBone(AB[i],fx0*(hair?(i===5?.5:-.2):f),hair?(i===5?-.4:1):y+(writing?Math.sin(t*11)*.07:0),fz0*(hair?(i===5?.5:-.2):f));}
+  if(talk=='Aiko')AB[2].rotateZ(Math.sin(t*4)*.08);else if(!nearNow&&t%14>11)AB[2].rotateY(Math.sin(t*1.5)*.5);
 }
 aikoPulse=Math.max(0,aikoPulse-adt);aikoRing.visible=aikoPulse>0;const u=1-aikoPulse/2.35;aikoRing.scale.setScalar(.2+u*1.3);aikoRing.material.opacity=(1-u)*.42;aikoGlow.material.opacity=Math.min(1,.5+aikoPulse*.22);aikoGlow.visible=!window.__aikoSeated}
 
@@ -5214,7 +5220,7 @@ for(const[key,list]of Object.entries(cells)){const[gx,gz]=key.split(',').map(Num
 (()=>{const NPC_GLB='__ASSET_9__';
 let root,mixer,cur,clock=0,wait=1,goal=4;const act={};
 function play(n){const a=act[n];if(!a||a===cur)return;a.reset().setEffectiveWeight(1).play();if(cur)cur.crossFadeTo(a,.25,false);cur=a}
-new T.GLTFLoader().parse(bytes(NPC_GLB),'',g=>{root=new T.Group();root.name='RiggedNewStudent';root.position.set(1.5,0,5);label('New Student',root,2.05);names[names.length-1].r=24;scene.add(root);window.kurohamaNpcPos=root.position;window.kurohamaNpc=root;
+new T.GLTFLoader().parse(bytes(NPC_GLB),'',g=>{root=new T.Group();root.name='RiggedNewStudent';root.position.set(1.5,0,5);label('New Student',root,2.05);names[names.length-1].r=24;window.kurohamaNpc=root;
 const v=new T.Group();v.rotation.y=-PI/2;v.scale.setScalar(1.72);v.position.y=.86;v.add(g.scene);const sh=blob();sh.scale.setScalar(.72);root.add(v,sh);
 g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.9;o.material.emissiveMap=o.material.map;o.material.emissive.set(0x666666)}});
 mixer=new T.AnimationMixer(g.scene);for(const c of g.animations)act[c.name]=mixer.clipAction(c);play('Idle')},e=>{console.error('NPC model failed to load',e);say('','New Student model did not load. Check that assets/npc_glb.glb is uploaded.')});
@@ -5486,7 +5492,7 @@ window.chapterShards=shards;
 
   // Aiko is seated at a classroom desk. The existing rig is retained; the desk occludes her lower body.
   window.__aikoSeated=true;
-  aikoRoot.position.set(aikoDesk.x,0,aikoDesk.z);aikoRoot.rotation.y=Math.PI;
+  aikoRoot.position.set(aikoDesk.x,0,aikoDesk.z);aikoRoot.rotation.y=-Math.PI/2;
   aikoWalk.path=null;aikoWalk.wait=9999;
   aikoAct.x=aikoDesk.x;aikoAct.z=aikoDesk.z;aikoAct.y=0;aikoAct.r=3.5;
 
@@ -5614,7 +5620,7 @@ window.chapterShards=shards;
   const shardActs=acts.filter(a=>a.label&&a.label()==='Take shard').slice(0,3);
   (window.chapterShards||[]).forEach(q=>{if(q.i>=3){q.m.visible=false;q.act.label=()=>'';q.act.go=()=>{};}});
   shardActs.forEach((act,i)=>{const collect=act.go;act.label=()=>S.c1Step===8+i?'Collect Memory Shard '+(i+1)+'/3':'';act.go=()=>{
-    if(S.c1Step!==8+i)return;collect();setStep(9+i);bell();
+    if(S.c1Step!==8+i)return;collect();setStep(9+i);[523,784,1047].forEach((f,n)=>beep(f,.3,.09,'sine',n*.09));bell();
     const end=()=>say('Aiko','You touched them, didn’t you?',[['You knew they were real.',()=>say('Aiko','I knew they were dangerous. There’s a difference.',[['...',()=>{}]])]]);
     say('Voice','Haru.',[['...',i===2?end:()=>{}]]);
   };});
@@ -5648,7 +5654,7 @@ window.chapterShards=shards;
     ['Hana',-14.7,-14.55,-4,up,-17,'The view up here is the best part of school.'],
     ['Daichi',-11.9,-16.55,-4,up,-14.5,'Some people say they hear bells after class.'],
     ['Sora',-11.9,-14.55,-8,up,-14,'Welcome to Class 1-B, Haru.']
-  ].map(([n,cx,cz,lx,ly,lz,line],i)=>{
+  ].slice(0,0).map(([n,cx,cz,lx,ly,lz,line],i)=>{
     const g=student([0x2a1d18,0x5b3a29,0x1c1c28][i%3],[0x2f3f6e,0x34477a][i%2]);
     const a={x:lx,z:lz,y:ly,r:2.4,label:()=>'',go(){say(n,line,[['See you around.',()=>{}]])}};acts.push(a);
     return{g,cx,cz,lx,ly,lz};
@@ -5656,13 +5662,13 @@ window.chapterShards=shards;
   const roofAiko={x:-8,z:-17,y:up,r:2.4,label:()=>'',go(){say('Aiko','My crystal is quiet up here. Let’s eat before the bell.',[['Sounds good.',()=>{}]])}};acts.push(roofAiko);
   const seated=[];
   function sitter(file,x,z,h,box){new T.GLTFLoader().load(file,gl=>{const m=gl.scene,g=new T.Group();g.add(m);
-    const npc=file.includes('npc');m.scale.setScalar(h);if(npc){m.rotation.y=-Math.PI/2;m.traverse(o=>o.frustumCulled=false)}g.position.set(x,0,z);g.rotation.y=-Math.PI/2;scene.add(g);
+    const npc=file.includes('npc');m.scale.setScalar(h);m.rotation.y=-Math.PI/2;if(npc)m.traverse(o=>o.frustumCulled=false);g.position.set(x,0,z);g.rotation.y=-Math.PI/2;scene.add(g);
     const mix=new T.AnimationMixer(m),find=n=>gl.animations.find(c=>c.name===n),clip=find('Sit');mix.clipAction(clip||find('Idle')).play();mix.update(.5);
-    if(clip)g.position.y=0;else{m.updateMatrixWorld(true);const Q=new T.Quaternion(),ax=new T.Vector3(0,0,1);
+    if(clip){g.updateMatrixWorld(true);const hip=m.getObjectByName('Hips');if(hip)g.position.y=.5-hip.getWorldPosition(new T.Vector3()).y}else{m.updateMatrixWorld(true);const Q=new T.Quaternion(),ax=new T.Vector3(0,0,1);
       m.traverse(o=>{const a=/^thigh/.test(o.name)?-1.55:/^shin/.test(o.name)?1.55:0;if(!a)return;o.parent.updateWorldMatrix(true,false);o.parent.getWorldQuaternion(Q).invert();const v=ax.clone().applyQuaternion(Q);o.quaternion.premultiply(Q.setFromAxisAngle(v,a))});g.position.y=.58;}
     seated.push({g,box});},undefined,e=>console.error(file,e));}
-  mates.slice(0,3).forEach(q=>sitter('assets/npc_glb.glb',q.cx,q.cz,1.65,q.g));
-  sitter('assets/kaito_rigged.glb',-11.9,-20.35,1.7);
+  sitter('assets/npc_glb.glb',-14.7,-20.35,1.65);
+  sitter('assets/kaito_rigged.glb',-11.9,-16.55,1.7);
   function classTick(){
     seated.forEach(q=>{const near=Math.hypot(px+14,pz+17)<14&&py<2;q.g.visible=window.__inClass&&near;if(q.box&&window.__inClass)q.box.visible=false});
     const inClass=S.c1Step<4;window.__inClass=inClass;window.__aikoSeated=inClass;
@@ -5746,6 +5752,8 @@ window.chapterShards=shards;
   };
 
   updateObjective();classTick();syncMarkers();
+  addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('button'))beep(660,.07,.06,'triangle')},true);
+  let typed=0;new MutationObserver(()=>{if(!$('dlg').hidden&&typed++%4===0)beep(talk==='Aiko'?520:talk==='Haru'?300:380,.03,.025,'square')}).observe($('dlg'),{subtree:true,childList:true,characterData:true});
   // A reload always leaves fullscreen, and browsers only allow it again from a tap.
   if(sessionStorage.getItem('kfs')){sessionStorage.removeItem('kfs');addEventListener('click',()=>{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})},{once:true,capture:true})}
   // Close the legacy welcome dialogue; the cinematic is now the first content the player sees.
@@ -5817,15 +5825,30 @@ function sitRen(sit){
 }
 function lookRen(){R.g.traverse(o=>{if(o.isBone&&/head$/i.test(o.name)){o.userData.q??=o.quaternion.clone();o.quaternion.copy(o.userData.q);if(talk=='Mr. Sato')o.rotateY(.6)}})}
 let warned=false;
+const moved=[],undo=()=>{while(moved.length){const[b,q]=moved.pop();b.quaternion.copy(q)}};
+function bend(c,re,x,y,z,a){c.g.traverse(o=>{if(!o.isBone||!re.test(o.name))return;moved.push([o,o.quaternion.clone()]);o.parent.updateWorldMatrix(true,false);const q=o.parent.getWorldQuaternion(new T.Quaternion()).invert();o.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(x,y,z).applyQuaternion(q).normalize(),a))})}
+function renLife(){const t=performance.now()/1000,c=t%11,yaw=R.g.rotation.y,ax=Math.cos(yaw),az=-Math.sin(yaw);
+  if(talk=='Ren'){bend(R,/^head$/i,ax,0,az,Math.sin(t*6)*.12);bend(R,/right.?upper.?arm/i,ax,0,az,-.5-Math.sin(t*3)*.25);bend(R,/right.?lower.?arm/i,ax,0,az,-.8)}
+  else if(c<2.5)bend(R,/^head$/i,0,1,0,Math.sin(c*2.5)*.5);
+  else if(c>6&&c<8){const k=Math.sin((c-6)*Math.PI/2);bend(R,/upper.?arm/i,ax,0,az,-2.6*k)}}
+let mood='Idle',left=3,sitW=0;const CHAIR=[-22.25,-18.1];
+function satoLife(dt){const g=M.g,p=g.position;
+  if((left-=dt)<=0){const m=['Idle','Explain','AdjustGlasses','PointBoard','WriteBoard','Sit','Sit'];let n;do n=m[Math.random()*m.length|0];while(n===mood);mood=n;left=5+Math.random()*4}
+  if(talk=='Mr. Sato'){M.play('Explain');return}
+  const sit=mood==='Sit',to=sit?CHAIR:[-20.15,-17],dx=to[0]-p.x,dz=to[1]-p.z,d=Math.hypot(dx,dz);
+  if(d>.05){sitW=0;M.play('Walk');turn(g,Math.atan2(dx,dz),dt);const k=Math.min(d,.8*dt);p.x+=dx/d*k;p.z+=dz/d*k;left=Math.max(left,4);return}
+  turn(g,mood==='WriteBoard'||mood==='PointBoard'?-PI/2:PI/2,dt);M.play(!sit&&M.act[mood]?mood:'Idle');
+  sitW=sit?Math.min(1,sitW+dt*2):0;p.y=FLOOR-.38*sitW}
 function updateRen(dt){
   if(R&&R.mixer&&window.__inClass){R.g.rotation.y=-PI/2;const clip=Object.keys(R.act).find(n=>/sit/i.test(n));R.play(clip||'Idle');R.mixer.update(dt);const ok=clip||sitRen(true);R.g.position.y=ok&&!clip?FLOOR-.35:FLOOR;if(!ok&&!warned){warned=true;const n=[];R.g.traverse(o=>o.isBone&&n.push(o.name));log('Ren: no leg bones matched: '+n.join(','))}lookRen();return}
   if(R&&legs)sitRen(false);
-  if(!R)return;R.g.position.y=FLOOR;renNear=nearTo(R,renNear);
+  undo();if(!R)return;R.g.position.y=FLOOR;renNear=nearTo(R,renNear);
   turn(R.g,renNear?Math.atan2(px-R.g.position.x,pz-R.g.position.z):0,dt);
   if(!R.mixer)return;
   if(renNear&&!waved&&R.act.Wave){waved=waving=true;R.act.Wave.setLoop(T.LoopOnce,1);R.act.Wave.clampWhenFinished=true;R.play('Wave')}
   if(waving&&R.act.Wave.time>=R.act.Wave.getClip().duration-FADE){waving=false;R.play('Idle')}
   if(Math.hypot(px-R.g.position.x,pz-R.g.position.z)<25)R.mixer.update(dt);
+  if(!window.__inClass)renLife();
 }
 // Sato: away -> walks into Class 1-B -> teaches at the front -> waits at the entrance on the last step
 const PATH=[[-19.15,-23.2],[-19.15,-20.8],[-20.15,-19],[-20.15,-17]],GATE=[-3.1,9.25];
@@ -5866,12 +5889,13 @@ function updateSato(dt){
   }else if(S.c1Complete||S.c1Step>=11){
     pos.set(GATE[0],0,GATE[1]);satoNear=nearTo(M,satoNear);turn(g,satoNear?Math.atan2(px-pos.x,pz-pos.z):0,dt);M.play('Idle');
   }else if(S.c1Step>=4||(arrived&&S.c1Step===3)){
-    pos.set(PATH[3][0],FLOOR,PATH[3][1]);turn(g,PI/2,dt);M.play('Idle');
+    if(S.c1Step<4){pos.set(PATH[3][0],FLOOR,PATH[3][1]);turn(g,PI/2,dt);M.play('Idle')}else{if(pos.y<-1)pos.set(PATH[3][0],FLOOR,PATH[3][1]);satoLife(dt)}
   }else{arrived=false;pos.set(PATH[0][0],-50,PATH[0][1])} // not arrived yet: parked out of sight, no collision
   g.userData.chapterVisible=pos.y>-1; // hidden before homeroom; visible during and after the door entrance
   g.visible=!!g.userData.chapterVisible&&Math.abs(pos.y-py)<3;
   M.p.x=pos.x;M.p.z=pos.z;
   if(M.mixer&&pos.y>-1)M.mixer.update(dt);
+  if(sitW>0&&S.c1Step>=4&&S.c1Step<11){const y=g.rotation.y,ax=Math.cos(y),az=-Math.sin(y);bend(M,/upper.?leg|thigh/i,ax,0,az,-1.5*sitW);bend(M,/lower.?leg|shin/i,ax,0,az,1.5*sitW)}
 }
 const prev=window.kurohamaNpcUpdate;
 window.kurohamaNpcUpdate=dt=>{if(prev)prev(dt);updateRen(dt);updateSato(dt)};
